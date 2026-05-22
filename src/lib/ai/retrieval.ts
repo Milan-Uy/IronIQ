@@ -3,6 +3,7 @@ import { SupabaseVectorStore } from "@langchain/community/vectorstores/supabase"
 import { Embeddings } from "@langchain/core/embeddings";
 import { GoogleGenAI } from "@google/genai";
 import { KnowledgeChunk } from "@/lib/ai/types";
+import { logger, errFields } from "@/lib/log";
 
 class GeminiEmbeddings768 extends Embeddings {
   private ai: GoogleGenAI;
@@ -62,14 +63,7 @@ export async function retrieveKnowledge(
         score,
       }));
   } catch (err) {
-    console.error(
-      JSON.stringify({
-        event: "retrieval.failed",
-        queryLen: query.length,
-        k,
-        message: err instanceof Error ? err.message : String(err),
-      })
-    );
+    logger.error("retrieval.failed", { queryLen: query.length, k, ...errFields(err) });
     return [];
   }
 }
