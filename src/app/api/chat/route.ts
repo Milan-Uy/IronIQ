@@ -52,10 +52,12 @@ export async function POST(req: Request) {
     system: systemPrompt,
     messages: modelMessages,
     tools,
-    onFinish: async ({ text }) => {
-      if (text) {
-        await saveChatMessage(user.id, "assistant", text).catch(() => {});
-      }
+    onFinish: async ({ text, dynamicToolResults }) => {
+      if (!text && !dynamicToolResults?.length) return;
+      const structured = dynamicToolResults?.length
+        ? dynamicToolResults.map((r) => ({ toolName: r.toolName, input: r.input, output: r.output }))
+        : undefined;
+      await saveChatMessage(user.id, "assistant", text ?? "", structured).catch(() => {});
     },
   });
 
