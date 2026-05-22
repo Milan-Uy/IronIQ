@@ -7,6 +7,8 @@ import {
   addExercise,
   updateExercise,
   setActiveProgram,
+  assertExerciseBelongsToUser,
+  assertDayBelongsToUser,
 } from "@/lib/supabase/programs";
 
 export function buildTools(userId: string) {
@@ -77,6 +79,7 @@ export function buildTools(userId: string) {
       execute: async (input) => {
         const { exerciseId, fields } = input;
         try {
+          await assertExerciseBelongsToUser(exerciseId, userId);
           await updateExercise(exerciseId, fields);
           return { success: true, message: "Exercise updated successfully." };
         } catch (e) {
@@ -99,6 +102,7 @@ export function buildTools(userId: string) {
       execute: async (input) => {
         const { dayId, name, sets, reps, restSeconds } = input;
         try {
+          await assertDayBelongsToUser(dayId, userId);
           await addExercise(dayId, name, sets, reps, restSeconds);
           return { success: true, message: `Added "${name}" to your workout day.` };
         } catch (e) {

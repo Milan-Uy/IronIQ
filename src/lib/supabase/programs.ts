@@ -212,6 +212,34 @@ export async function deleteExercise(exerciseId: string): Promise<void> {
   if (error) throw error;
 }
 
+export async function assertExerciseBelongsToUser(exerciseId: string, userId: string): Promise<void> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("workout_exercises")
+    .select("id, workout_days(workout_programs(user_id))")
+    .eq("id", exerciseId)
+    .single();
+  const owner = (data as unknown as { workout_days: { workout_programs: { user_id: string } } } | null)
+    ?.workout_days?.workout_programs?.user_id;
+  if (error || owner !== userId) {
+    throw new Error("Exercise not found or not yours");
+  }
+}
+
+export async function assertDayBelongsToUser(dayId: string, userId: string): Promise<void> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("workout_days")
+    .select("id, workout_programs(user_id)")
+    .eq("id", dayId)
+    .single();
+  const owner = (data as unknown as { workout_programs: { user_id: string } } | null)
+    ?.workout_programs?.user_id;
+  if (error || owner !== userId) {
+    throw new Error("Day not found or not yours");
+  }
+}
+
 export async function reorderExercises(dayId: string, exerciseIds: string[]): Promise<void> {
   const supabase = await createClient();
   const updates = exerciseIds.map((id, index) =>
