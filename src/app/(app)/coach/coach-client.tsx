@@ -12,7 +12,7 @@ import { clearHistory } from "./actions";
 import { toast } from "sonner";
 
 export function CoachClient({ initialMessages }: { initialMessages: Message[] }) {
-  const { messages, sendMessage, status, setMessages, error } = useChat({
+  const { messages, sendMessage, status, setMessages, error, addToolApprovalResponse } = useChat({
     messages: initialMessages,
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
@@ -64,7 +64,12 @@ export function CoachClient({ initialMessages }: { initialMessages: Message[] })
           {error.message}
         </div>
       )}
-      <ChatMessageList messages={messages} isLoading={isLoading} />
+      <ChatMessageList
+        messages={messages}
+        isLoading={isLoading}
+        onApprove={(id) => addToolApprovalResponse({ id, approved: true })}
+        onDeny={(id) => addToolApprovalResponse({ id, approved: false })}
+      />
       <ChatInput
         input={input}
         isLoading={isLoading}
