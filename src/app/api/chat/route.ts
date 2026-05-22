@@ -34,6 +34,11 @@ export async function POST(req: Request) {
         .map((p) => (p as { type: "text"; text: string }).text)
         .join("")
     : "";
+  const MAX_USER_CHARS = 8000;
+  if (lastUserText.length > MAX_USER_CHARS) {
+    return new Response("Message too long", { status: 413 });
+  }
+
   if (lastUserText) {
     await saveChatMessage(user.id, "user", lastUserText).catch((e) =>
       logger.error("chat.save_user_failed", { userId: user.id, ...errFields(e) })
