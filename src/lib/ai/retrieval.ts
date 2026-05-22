@@ -62,7 +62,14 @@ export async function retrieveKnowledge(
         score,
       }));
   } catch (err) {
-    console.error("[retrieval] error:", err);
+    console.error(
+      JSON.stringify({
+        event: "retrieval.failed",
+        queryLen: query.length,
+        k,
+        message: err instanceof Error ? err.message : String(err),
+      })
+    );
     return [];
   }
 }
