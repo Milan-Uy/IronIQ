@@ -1,6 +1,7 @@
 "use client";
 
 import type { UIMessage as Message } from "ai";
+import { Button } from "@/components/ui/button";
 import { ToolResultCard } from "./tool-result-card";
 
 function renderText(text: string) {
@@ -19,7 +20,15 @@ function renderText(text: string) {
   });
 }
 
-export function ChatMessage({ message }: { message: Message }) {
+export function ChatMessage({
+  message,
+  onApprove,
+  onDeny,
+}: {
+  message: Message;
+  onApprove?: (approvalId: string) => void;
+  onDeny?: (approvalId: string) => void;
+}) {
   const isUser = message.role === "user";
 
   const textContent = message.parts
@@ -27,7 +36,6 @@ export function ChatMessage({ message }: { message: Message }) {
     .map((p) => (p as { type: "text"; text: string }).text)
     .join("");
 
-  // In AI SDK v6, dynamic tool parts have type 'dynamic-tool'
   const toolParts = message.parts.filter(
     (p) => p.type === "dynamic-tool"
   ) as Array<{
@@ -35,6 +43,14 @@ export function ChatMessage({ message }: { message: Message }) {
     toolName: string;
     state: string;
     output?: unknown;
+  }>;
+
+  const approvalParts = message.parts.filter(
+    (p) => p.type === "tool-approval-request"
+  ) as unknown as Array<{
+    type: "tool-approval-request";
+    approvalId: string;
+    toolCall: { toolName: string; input: unknown };
   }>;
 
   return (
@@ -60,6 +76,33 @@ export function ChatMessage({ message }: { message: Message }) {
                   result={p.output as Record<string, unknown>}
                 />
               ))}
+            {approvalParts.map((p) => (
+              <div
+                key={p.approvalId}
+                className="mt-2 rounded-lg border border-border/60 bg-muted/40 p-3"
+              >
+                <p className="mb-2 text-xs font-medium">
+                  Approve <span className="text-primary">{p.toolCall.toolName.replace(/_/g, " ")}</span>?
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    className="h-7 text-xs"
+                    onClick={() => onApprove?.(p.approvalId)}
+                  >
+                    Approve
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs"
+                    onClick={() => onDeny?.(p.approvalId)}
+                  >
+                    Deny
+                  </Button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>

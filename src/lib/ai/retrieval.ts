@@ -1,21 +1,25 @@
 import { createClient } from "@supabase/supabase-js";
 import { SupabaseVectorStore } from "@langchain/community/vectorstores/supabase";
 import { Embeddings } from "@langchain/core/embeddings";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 import { KnowledgeChunk } from "@/lib/ai/types";
+import { logger, errFields } from "@/lib/log";
 
 class GeminiEmbeddings768 extends Embeddings {
-  private model: ReturnType<GoogleGenerativeAI["getGenerativeModel"]>;
+  private ai: GoogleGenAI;
   constructor(apiKey: string) {
     super({});
-    this.model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: "gemini-embedding-001" });
+    this.ai = new GoogleGenAI({ apiKey });
   }
-  async embedQuery(text: string) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const r = await this.model.embedContent({ content: { parts: [{ text }], role: "user" }, outputDimensionality: 768 } as any);
-    return r.embedding.values;
+  async embedQuery(text: string): Promise<number[]> {
+    const r = await this.ai.models.embedContent({
+      model: "gemini-embedding-001",
+      contents: text,
+      config: { outputDimensionality: 768 },
+    });
+    return r.embeddings![0].values!;
   }
-  async embedDocuments(texts: string[]) {
+  async embedDocuments(texts: string[]): Promise<number[][]> {
     return Promise.all(texts.map((t) => this.embedQuery(t)));
   }
 }
@@ -59,7 +63,7 @@ export async function retrieveKnowledge(
         score,
       }));
   } catch (err) {
-    console.error("[retrieval] error:", err);
+    logger.error("retrieval.failed", { queryLen: query.length, k, ...errFields(err) });
     return [];
   }
 }

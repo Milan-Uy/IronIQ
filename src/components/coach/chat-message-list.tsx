@@ -9,9 +9,13 @@ import { Bot } from "lucide-react";
 export function ChatMessageList({
   messages,
   isLoading,
+  onApprove,
+  onDeny,
 }: {
   messages: Message[];
   isLoading: boolean;
+  onApprove?: (approvalId: string) => void;
+  onDeny?: (approvalId: string) => void;
 }) {
   const bottomRef = useRef<HTMLDivElement>(null);
 
@@ -46,7 +50,7 @@ export function ChatMessageList({
   return (
     <div className="flex-1 overflow-y-auto py-4">
       {messages.map((message) => (
-        <ChatMessage key={message.id} message={message} />
+        <ChatMessage key={message.id} message={message} onApprove={onApprove} onDeny={onDeny} />
       ))}
       {isLoading && <TypingIndicator />}
       <div ref={bottomRef} />

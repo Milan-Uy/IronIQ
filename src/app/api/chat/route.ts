@@ -8,6 +8,7 @@ import { buildTools } from "@/lib/ai/tools";
 import { saveChatMessage } from "@/lib/supabase/chat";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { retrieveKnowledge } from "@/lib/ai/retrieval";
+import { logger, errFields } from "@/lib/log";
 
 export const maxDuration = 30;
 
@@ -33,8 +34,15 @@ export async function POST(req: Request) {
         .map((p) => (p as { type: "text"; text: string }).text)
         .join("")
     : "";
+  const MAX_USER_CHARS = 8000;
+  if (lastUserText.length > MAX_USER_CHARS) {
+    return new Response("Message too long", { status: 413 });
+  }
+
   if (lastUserText) {
-    await saveChatMessage(user.id, "user", lastUserText).catch(() => {});
+    await saveChatMessage(user.id, "user", lastUserText).catch((e) =>
+      logger.error("chat.save_user_failed", { userId: user.id, ...errFields(e) })
+    );
   }
 
   const [context, knowledge] = await Promise.all([
@@ -52,10 +60,14 @@ export async function POST(req: Request) {
     system: systemPrompt,
     messages: modelMessages,
     tools,
-    onFinish: async ({ text }) => {
-      if (text) {
-        await saveChatMessage(user.id, "assistant", text).catch(() => {});
-      }
+    onFinish: async ({ text, dynamicToolResults }) => {
+      if (!text && !dynamicToolResults?.length) return;
+      const structured = dynamicToolResults?.length
+        ? dynamicToolResults.map((r) => ({ toolName: r.toolName, input: r.input, output: r.output }))
+        : undefined;
+      await saveChatMessage(user.id, "assistant", text ?? "", structured).catch((e) =>
+        logger.error("chat.save_assistant_failed", { userId: user.id, ...errFields(e) })
+      );
     },
   });
 

@@ -9,21 +9,24 @@ import { fileURLToPath } from "node:url";
 import matter from "gray-matter";
 import { RecursiveCharacterTextSplitter } from "@langchain/textsplitters";
 import { Embeddings } from "@langchain/core/embeddings";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { GoogleGenAI } from "@google/genai";
 import { SupabaseVectorStore } from "@langchain/community/vectorstores/supabase";
 
 class GeminiEmbeddings768 extends Embeddings {
-  private model: ReturnType<GoogleGenerativeAI["getGenerativeModel"]>;
+  private ai: GoogleGenAI;
   constructor(apiKey: string) {
     super({});
-    this.model = new GoogleGenerativeAI(apiKey).getGenerativeModel({ model: "gemini-embedding-001" });
+    this.ai = new GoogleGenAI({ apiKey });
   }
-  async embedQuery(text: string) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const r = await this.model.embedContent({ content: { parts: [{ text }], role: "user" }, outputDimensionality: 768 } as any);
-    return r.embedding.values;
+  async embedQuery(text: string): Promise<number[]> {
+    const r = await this.ai.models.embedContent({
+      model: "gemini-embedding-001",
+      contents: text,
+      config: { outputDimensionality: 768 },
+    });
+    return r.embeddings![0].values!;
   }
-  async embedDocuments(texts: string[]) {
+  async embedDocuments(texts: string[]): Promise<number[][]> {
     const CHUNK = 50;
     const results: number[][] = [];
     for (let i = 0; i < texts.length; i += CHUNK) {
@@ -32,11 +35,16 @@ class GeminiEmbeddings768 extends Embeddings {
         await new Promise((r) => setTimeout(r, 65000));
       }
       const slice = texts.slice(i, i + CHUNK);
-      const batch = await this.model.batchEmbedContents({
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        requests: slice.map((text) => ({ content: { parts: [{ text }], role: "user" }, outputDimensionality: 768 } as any)),
-      });
-      results.push(...batch.embeddings.map((e) => e.values));
+      const batch = await Promise.all(
+        slice.map((text) =>
+          this.ai.models.embedContent({
+            model: "gemini-embedding-001",
+            contents: text,
+            config: { outputDimensionality: 768 },
+          })
+        )
+      );
+      results.push(...batch.map((r) => r.embeddings![0].values!));
     }
     return results;
   }

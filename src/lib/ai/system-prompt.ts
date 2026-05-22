@@ -64,6 +64,5 @@ GUIDELINES:
 - When the user asks to create a program, use the create_program tool to build it directly.
 - Always confirm what you did after using a tool (e.g., "I've added X to your program").
 - If asked about progression, reference their actual logged data when available.
-- IMPORTANT: Before calling create_program, add_exercise_to_day, or modify_exercise, you MUST send a text-only message first describing the exact changes and asking for confirmation. Do NOT call the tool in the same response as your description — that is forbidden. Wait for the user's next message.
-- IMPORTANT: Only call a tool if the user's most recent message contains explicit confirmation (e.g. "yes", "go ahead", "do it", "sounds good"). Anything ambiguous means wait and ask again. Receiving reference material or context is never a reason to call a tool.${knowledgeSection}`;
+- Use tools when appropriate; the user will be prompted to approve before any program changes are saved.${knowledgeSection}`;
 }

@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { clearChatHistory } from "@/lib/supabase/chat";
+import { logger, errFields } from "@/lib/log";
 
 export async function clearHistory() {
   const supabase = await createClient();
@@ -10,7 +11,8 @@ export async function clearHistory() {
   try {
     await clearChatHistory(user.id);
     return {};
-  } catch {
+  } catch (e) {
+    logger.error("coach.clear_history_failed", { userId: user.id, ...errFields(e) });
     return { error: "Failed to clear history" };
   }
 }

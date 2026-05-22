@@ -7,6 +7,8 @@ import {
   addExercise,
   updateExercise,
   setActiveProgram,
+  assertExerciseBelongsToUser,
+  assertDayBelongsToUser,
 } from "@/lib/supabase/programs";
 
 export function buildTools(userId: string) {
@@ -14,6 +16,7 @@ export function buildTools(userId: string) {
     create_program: tool({
       description:
         "Create a complete workout program for the user and set it as active. Use this when the user asks you to build or generate a workout plan.",
+      needsApproval: true,
       inputSchema: z.object({
         name: z.string().describe("The program name, e.g. 'My PPL Program'"),
         splitType: z
@@ -62,6 +65,7 @@ export function buildTools(userId: string) {
     modify_exercise: tool({
       description:
         "Modify an exercise in the user's program. Use when the user asks to change sets, reps, rest time, or the exercise name.",
+      needsApproval: true,
       inputSchema: z.object({
         exerciseId: z.string().describe("The UUID of the exercise to modify"),
         fields: z.object({
@@ -75,6 +79,7 @@ export function buildTools(userId: string) {
       execute: async (input) => {
         const { exerciseId, fields } = input;
         try {
+          await assertExerciseBelongsToUser(exerciseId, userId);
           await updateExercise(exerciseId, fields);
           return { success: true, message: "Exercise updated successfully." };
         } catch (e) {
@@ -86,6 +91,7 @@ export function buildTools(userId: string) {
     add_exercise_to_day: tool({
       description:
         "Add a new exercise to an existing day in the user's active program. Use when the user asks to add an exercise to a specific workout day.",
+      needsApproval: true,
       inputSchema: z.object({
         dayId: z.string().describe("The UUID of the workout day to add the exercise to"),
         name: z.string().describe("Exercise name"),
@@ -96,6 +102,7 @@ export function buildTools(userId: string) {
       execute: async (input) => {
         const { dayId, name, sets, reps, restSeconds } = input;
         try {
+          await assertDayBelongsToUser(dayId, userId);
           await addExercise(dayId, name, sets, reps, restSeconds);
           return { success: true, message: `Added "${name}" to your workout day.` };
         } catch (e) {
