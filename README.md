@@ -8,7 +8,7 @@ Strength training with an AI coach that has read your program and your logged se
 
 | Coach | Workout |
 | --- | --- |
-| ![The coach proposing a program, waiting for approval](public/screens/coach.png) | <img src="public/screens/workout-mobile.png" alt="Logging a workout on a phone" width="260"> |
+| ![The coach proposing an exercise swap, waiting for approval](public/screens/coach.png) | <img src="public/screens/workout-mobile.png" alt="Logging a workout on a phone" width="260"> |
 
 ## What it does
 

@@ -20,7 +20,7 @@ const FEATURES = [
     title: "A coach that asks before it edits",
     body: "It has read your program and your recent sets. When it wants to change something, you see exactly what, and nothing happens until you approve.",
     image: "/screens/coach.png",
-    alt: "The coach proposing a new program with Approve and Decline buttons",
+    alt: "The coach proposing to swap barbell bench press for dumbbell bench press, with Approve and Decline buttons",
     phone: false,
   },
   {
