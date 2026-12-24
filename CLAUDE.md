@@ -81,6 +81,7 @@ src/
 ## Gotchas
 
 - The `(app)` layout already pads for the phone tab bar and the desktop sidebar; start pages with `<Page>`
+- `vercel.json` pins functions to Tokyo (`hnd1`), next to the Supabase database. Move both together: each query is a round trip
 - Format dates with `<LocalDate>`: the server doesn't know the visitor's time zone
 - `components.json` is shadcn/ui config, not Supabase
 - Path aliases: `@/components`, `@/lib`, `@/types`

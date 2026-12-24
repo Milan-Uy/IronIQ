@@ -16,7 +16,7 @@ export function buildTools(userId: string) {
   return {
     create_program: tool({
       description:
-        "Create a complete workout program for the user and set it as active. Use this when the user asks you to build or generate a workout plan.",
+        "Create a complete workout program for the user and set it as active. Use this when the user asks you to build or generate a workout plan. Write out every training day: a 4-day program needs 4 entries in days, each with 4 to 7 exercises, even if two days are similar.",
       needsApproval: true,
       inputSchema: z.object({
         name: z.string().describe("The program name, e.g. 'My PPL Program'"),
@@ -25,6 +25,7 @@ export function buildTools(userId: string) {
           .describe("The closest training split type"),
         daysPerWeek: z.number().int().min(1).max(7).describe("How many days per week"),
         days: z.array(
+          // Described here, not enforced: a hard rule would fail the call instead of fixing it.
           z.object({
             name: z.string().describe("Day name, e.g. 'Push Day'"),
             targetMuscles: z
