@@ -88,7 +88,7 @@ export async function adoptTemplate(templateKey: string) {
 
   let id: string;
   try {
-    id = await programs.adoptTemplate(userId, template);
+    ({ programId: id } = await programs.adoptTemplate(userId, template));
     await activateIfNoneActive(userId, id);
   } catch {
     return { error: "Failed to add the template" };

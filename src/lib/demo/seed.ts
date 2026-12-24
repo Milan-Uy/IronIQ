@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { upperLowerTemplate } from "@/lib/templates/upper-lower";
-import { adoptTemplate, setActiveProgram, getProgram } from "@/lib/supabase/programs";
+import { adoptTemplate } from "@/lib/supabase/programs";
 
 /** Working weight in lbs at the start of the block, and what a good week adds. */
 const LIFTS: Record<string, { start: number; step: number }> = {
@@ -48,11 +48,7 @@ const NOTES: Record<string, string> = {
  * a lived-in app. Runs as the guest through RLS: it can only ever write their own rows.
  */
 export async function seedDemoAccount(supabase: SupabaseClient<Database>, userId: string): Promise<void> {
-  const programId = await adoptTemplate(userId, upperLowerTemplate);
-  await setActiveProgram(userId, programId);
-  const { workout_days: days } = await getProgram(programId);
-
-  const { error: profileError } = await supabase
+  const saveProfile = supabase
     .from("profiles")
     .update({
       display_name: "Demo Lifter",
@@ -62,6 +58,10 @@ export async function seedDemoAccount(supabase: SupabaseClient<Database>, userId
       workouts_per_week: 4,
     })
     .eq("id", userId);
+  const [{ dayIds }, { error: profileError }] = await Promise.all([
+    adoptTemplate(userId, upperLowerTemplate, { isActive: true }),
+    saveProfile,
+  ]);
   if (profileError) throw profileError;
 
   const now = Date.now();
@@ -69,20 +69,20 @@ export async function seedDemoAccount(supabase: SupabaseClient<Database>, userId
   const sets: Database["public"]["Tables"]["session_sets"]["Insert"][] = [];
 
   for (let week = 0; week < WEEKS; week++) {
-    days.forEach((day, d) => {
+    upperLowerTemplate.days.forEach((day, d) => {
       const id = crypto.randomUUID();
       const start = now - ((WEEKS - 1 - week) * 7 + DAY_OFFSETS[d]) * 86_400_000 - 90 * 60_000;
       let clock = start;
 
-      for (const ex of day.workout_exercises) {
-        const lift = LIFTS[ex.exercise_name] ?? { start: 0, step: 0 };
+      for (const ex of day.exercises) {
+        const lift = LIFTS[ex.exerciseName] ?? { start: 0, step: 0 };
         const weight = lift.start + lift.step * STEPS[week];
-        const topReps = Number(ex.target_reps.split("-").at(-1));
-        for (let n = 1; n <= ex.target_sets; n++) {
-          clock += (40 + (ex.rest_seconds ?? 90)) * 1000;
+        const topReps = Number(ex.targetReps.split("-").at(-1));
+        for (let n = 1; n <= ex.targetSets; n++) {
+          clock += (40 + ex.restSeconds) * 1000;
           sets.push({
             session_id: id,
-            exercise_name: ex.exercise_name,
+            exercise_name: ex.exerciseName,
             set_number: n,
             weight,
             // Reps drop off across sets, as they do.
@@ -96,7 +96,7 @@ export async function seedDemoAccount(supabase: SupabaseClient<Database>, userId
       sessions.push({
         id,
         user_id: userId,
-        day_id: day.id,
+        day_id: dayIds[d],
         started_at: new Date(start).toISOString(),
         completed_at: new Date(clock + 5 * 60_000).toISOString(),
         status: "completed",

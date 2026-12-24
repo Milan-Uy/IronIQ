@@ -276,55 +276,54 @@ export async function getActiveProgram(userId: string): Promise<ProgramWithDays 
   return typed;
 }
 
+/**
+ * Copies a template into the user's programs. Ids are made here rather than read back, so the
+ * whole program takes three inserts however many days it has. `dayIds` follows the template's order.
+ */
 export async function adoptTemplate(
   userId: string,
-  template: import("@/lib/templates/types").WorkoutTemplate
-): Promise<string> {
+  template: import("@/lib/templates/types").WorkoutTemplate,
+  { isActive = false }: { isActive?: boolean } = {}
+): Promise<{ programId: string; dayIds: string[] }> {
   const supabase = await createClient();
+  const programId = crypto.randomUUID();
+  const dayIds = template.days.map(() => crypto.randomUUID());
 
-  // Create the program
-  const { data: program, error: programError } = await supabase
-    .from("workout_programs")
-    .insert({
-      user_id: userId,
-      name: template.name,
-      split_type: template.splitType,
-      days_per_week: template.daysPerWeek,
-    })
-    .select("id")
-    .single();
+  const { error: programError } = await supabase.from("workout_programs").insert({
+    id: programId,
+    user_id: userId,
+    name: template.name,
+    split_type: template.splitType,
+    days_per_week: template.daysPerWeek,
+    is_active: isActive,
+  });
   if (programError) throw programError;
 
-  // Create days and exercises
-  for (let i = 0; i < template.days.length; i++) {
-    const day = template.days[i];
-    const { data: dayData, error: dayError } = await supabase
-      .from("workout_days")
-      .insert({
-        program_id: program.id,
-        name: day.name,
-        day_order: i + 1,
-        target_muscles: day.targetMuscles,
-      })
-      .select("id")
-      .single();
-    if (dayError) throw dayError;
+  const { error: dayError } = await supabase.from("workout_days").insert(
+    template.days.map((day, i) => ({
+      id: dayIds[i],
+      program_id: programId,
+      name: day.name,
+      day_order: i + 1,
+      target_muscles: day.targetMuscles,
+    }))
+  );
+  if (dayError) throw dayError;
 
-    const exercises = day.exercises.map((ex, j) => ({
-      day_id: dayData.id,
-      exercise_name: ex.exerciseName,
-      target_sets: ex.targetSets,
-      target_reps: ex.targetReps,
-      rest_seconds: ex.restSeconds,
-      exercise_order: j + 1,
-      notes: ex.notes ?? null,
-    }));
+  const { error: exerciseError } = await supabase.from("workout_exercises").insert(
+    template.days.flatMap((day, i) =>
+      day.exercises.map((ex, j) => ({
+        day_id: dayIds[i],
+        exercise_name: ex.exerciseName,
+        target_sets: ex.targetSets,
+        target_reps: ex.targetReps,
+        rest_seconds: ex.restSeconds,
+        exercise_order: j + 1,
+        notes: ex.notes ?? null,
+      }))
+    )
+  );
+  if (exerciseError) throw exerciseError;
 
-    const { error: exError } = await supabase
-      .from("workout_exercises")
-      .insert(exercises);
-    if (exError) throw exError;
-  }
-
-  return program.id;
+  return { programId, dayIds };
 }

@@ -69,6 +69,7 @@ export async function buildUserContext(userId: string): Promise<UserContext> {
     lastSession: last && {
       dayName: last.day_name,
       exercises: Array.from(lastSets, ([name, sets]) => ({ name, sets: sets.join(", ") })),
+      recordLifts: records.filter((r) => r.sessionId === last.id).map((r) => r.exerciseName),
     },
   };
 }
