@@ -119,6 +119,17 @@ function Proposal({ name, input }: { name: string; input: unknown }) {
   return null;
 }
 
+function Reason({ input }: { input: unknown }) {
+  const { reason } = input as { reason?: string };
+  if (!reason) return null;
+  return (
+    <p className="mt-4 border-t border-border pt-3 text-sm leading-relaxed text-muted-foreground">
+      <span className="font-medium text-foreground">Why: </span>
+      {reason}
+    </p>
+  );
+}
+
 export function ToolCard({
   name,
   part,
@@ -137,6 +148,7 @@ export function ToolCard({
         <div className="p-4 md:p-5">
           <p className="mb-3 text-sm text-primary-tint">{copy.ask}</p>
           <Proposal name={name} input={part.input} />
+          <Reason input={part.input} />
         </div>
         <div className="flex gap-2 border-t border-border bg-muted/40 px-4 py-3 md:px-5">
           <Button size="sm" onClick={() => onRespond(part.approval.id, true)}>

@@ -12,6 +12,11 @@ import {
   assertDayBelongsToUser,
 } from "@/lib/supabase/programs";
 
+/** Required on every tool that changes data, and shown on the approval card. */
+const reason = z
+  .string()
+  .describe("One or two plain sentences to the user on why you propose this, based on their goal, program or logged sets. Shown next to the Approve button.");
+
 export function buildTools(userId: string) {
   return {
     create_program: tool({
@@ -19,6 +24,7 @@ export function buildTools(userId: string) {
         "Create a complete workout program for the user and set it as active. Use this when the user asks you to build or generate a workout plan. Write out every training day: a 4-day program needs 4 entries in days, each with 4 to 7 exercises, even if two days are similar.",
       needsApproval: true,
       inputSchema: z.object({
+        reason,
         name: z.string().describe("The program name, e.g. 'My PPL Program'"),
         splitType: z
           .enum(["ppl", "upper_lower", "full_body"])
@@ -72,6 +78,7 @@ export function buildTools(userId: string) {
         "Modify an exercise in the user's program. Use when the user asks to change sets, reps, rest time, or the exercise name.",
       needsApproval: true,
       inputSchema: z.object({
+        reason,
         exerciseId: z.string().describe("The exerciseId of the exercise to modify, from the user's program"),
         exerciseName: z.string().optional().describe("The exercise's current name, shown to the user when they approve"),
         fields: z.object({
@@ -99,6 +106,7 @@ export function buildTools(userId: string) {
         "Add a new exercise to an existing day in the user's active program. Use when the user asks to add an exercise to a specific workout day.",
       needsApproval: true,
       inputSchema: z.object({
+        reason,
         dayId: z.string().describe("The UUID of the workout day to add the exercise to"),
         name: z.string().describe("Exercise name"),
         sets: z.number().int().min(1).describe("Number of sets"),
