@@ -1,117 +1,115 @@
-import Link from "next/link";
-import { ArrowLeft, Clock, StickyNote } from "lucide-react";
+import { StickyNote, Trophy } from "lucide-react";
+import { LocalDate } from "@/components/local-date";
+import { Page, PageHeader, Panel } from "@/components/page";
+import { StatCard } from "@/components/stat-card";
+import { LinkButton } from "@/components/ui/link-button";
+import { formatDuration, formatVolume, plural } from "@/lib/format";
 import type { SessionDetail } from "@/lib/supabase/insights";
+import { setsVolume, type PersonalRecord } from "@/lib/training";
 
-function formatDateTime(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
-function formatDuration(startedAt: string, completedAt: string) {
-  const mins = Math.round(
-    (new Date(completedAt).getTime() - new Date(startedAt).getTime()) / 60000
-  );
-  if (mins < 60) return `${mins}m`;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return m > 0 ? `${h}h ${m}m` : `${h}h`;
-}
-
-interface ExerciseGroup {
-  name: string;
-  sets: SessionDetail["sets"];
-}
-
-function groupByExercise(sets: SessionDetail["sets"]): ExerciseGroup[] {
-  const map = new Map<string, SessionDetail["sets"]>();
-  for (const s of sets) {
-    if (!map.has(s.exercise_name)) map.set(s.exercise_name, []);
-    map.get(s.exercise_name)!.push(s);
+export function SessionDetailView({
+  session,
+  records,
+  unit,
+  justFinished,
+}: {
+  session: SessionDetail;
+  records: PersonalRecord[];
+  unit: string;
+  justFinished: boolean;
+}) {
+  const exercises = new Map<string, SessionDetail["sets"]>();
+  for (const s of session.sets) {
+    exercises.set(s.exercise_name, [...(exercises.get(s.exercise_name) ?? []), s]);
   }
-  return Array.from(map.entries()).map(([name, sets]) => ({ name, sets }));
-}
-
-export function SessionDetailView({ session }: { session: SessionDetail }) {
-  const exerciseGroups = groupByExercise(session.sets);
-  const totalVolume = session.sets.reduce(
-    (acc, s) => acc + (s.reps ?? 0) * (s.weight ?? 0),
-    0
+  const recordByLift = new Map(records.map((r) => [r.exerciseName, r]));
+  const minutes = Math.round(
+    (new Date(session.completed_at).getTime() - new Date(session.started_at).getTime()) / 60000
   );
 
   return (
-    <div className="pb-20">
-      <div className="sticky top-0 z-10 border-b border-border bg-background px-4 py-3">
-        <div className="flex items-center gap-3">
-          <Link href="/insights" className="text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-          <div>
-            <div className="font-semibold text-sm">{session.day_name}</div>
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Clock className="h-3 w-3" />
-              {formatDuration(session.started_at, session.completed_at)}
-            </div>
+    <Page className="max-w-3xl">
+      {justFinished ? (
+        <section
+          className="animate-rise mb-6 rounded-xl border border-primary/40 p-6 text-center md:p-8"
+          style={{ background: "var(--gradient-hero), var(--card)" }}
+        >
+          <p className="text-sm text-primary-tint">{session.day_name} complete</p>
+          <h1 className="tight-hero mt-2 text-3xl font-light md:text-4xl">
+            {records.length > 0 ? `${plural(records.length, "new record")} today.` : "Good work today."}
+          </h1>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            <LinkButton href="/dashboard">Back to dashboard</LinkButton>
+            <LinkButton
+              href={`/coach?q=${encodeURIComponent(`How did my ${session.day_name} workout go?`)}`}
+              variant="outline"
+            >
+              Review it with the coach
+            </LinkButton>
           </div>
-        </div>
+        </section>
+      ) : (
+        <PageHeader
+          title={session.day_name}
+          description={<LocalDate iso={session.completed_at} format="long" />}
+          back={{ href: "/insights?tab=history", label: "Workout history" }}
+        />
+      )}
+
+      <div className="grid grid-cols-3 gap-3">
+        <StatCard label="Duration" value={formatDuration(minutes)} />
+        <StatCard label="Sets" value={session.sets.length} />
+        <StatCard label="Volume" value={formatVolume(setsVolume(session.sets))} unit={unit} />
       </div>
 
-      <div className="space-y-2 px-4 pt-4">
-        <div className="text-sm text-muted-foreground">
-          {formatDateTime(session.completed_at)}
-        </div>
-        <div className="flex gap-4 text-sm">
-          <span><span className="tnum font-medium">{session.sets.length}</span> <span className="text-muted-foreground">sets</span></span>
-          <span><span className="tnum font-medium">{Math.round(totalVolume).toLocaleString()}</span> <span className="text-muted-foreground">total vol</span></span>
-        </div>
-        {session.notes && (
-          <div
-            className="flex items-start gap-2 rounded-lg border border-border/60 px-3 py-2 text-sm"
-            style={{ background: "var(--gradient-accent), var(--muted)" }}
-          >
-            <StickyNote className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-            <span>{session.notes}</span>
-          </div>
-        )}
-      </div>
+      {session.notes && (
+        <Panel className="mt-4 flex items-start gap-3 text-sm">
+          <StickyNote className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <p className="whitespace-pre-wrap">{session.notes}</p>
+        </Panel>
+      )}
 
-      <div className="mt-4 space-y-4 px-4">
-        {exerciseGroups.map((group) => {
-          const groupVolume = group.sets.reduce(
-            (acc, s) => acc + (s.reps ?? 0) * (s.weight ?? 0),
-            0
-          );
+      <div className="mt-6 space-y-4">
+        {Array.from(exercises, ([name, sets]) => {
+          const record = recordByLift.get(name);
           return (
-            <div key={group.name} className="rounded-lg border border-border p-4 shadow-[var(--shadow-stripe-standard)]">
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="tight-display font-[400] text-sm">{group.name}</h3>
-                <span className="tnum text-xs text-muted-foreground">
-                  {Math.round(groupVolume).toLocaleString()} vol
-                </span>
+            <Panel key={name}>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-medium">{name}</h2>
+                {record ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-warning/15 px-2.5 py-1 text-xs text-warning">
+                    <Trophy className="size-3" aria-hidden /> Record: est. 1RM {record.e1rm} {unit}
+                  </span>
+                ) : (
+                  <span className="tnum text-xs text-muted-foreground">
+                    {formatVolume(setsVolume(sets))} {unit}
+                  </span>
+                )}
               </div>
-              <div className="mb-2 flex gap-3 text-xs text-muted-foreground">
-                <span className="w-8 text-center">Set</span>
-                <span className="w-16 text-center">Weight</span>
-                <span className="w-12 text-center">Reps</span>
-                <span className="w-12 text-center">RPE</span>
-              </div>
-              <div className="space-y-1.5">
-                {group.sets.map((s) => (
-                  <div key={s.id} className="tnum flex gap-3 text-sm">
-                    <span className="w-8 text-center text-muted-foreground">{s.set_number}</span>
-                    <span className="w-16 text-center">{s.weight ?? "—"}</span>
-                    <span className="w-12 text-center">{s.reps ?? "—"}</span>
-                    <span className="w-12 text-center text-muted-foreground">{s.rpe ?? "—"}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+              <table className="tnum w-full text-sm">
+                <thead className="text-xs text-muted-foreground">
+                  <tr>
+                    <th scope="col" className="w-12 pb-1.5 text-left font-normal">Set</th>
+                    <th scope="col" className="pb-1.5 text-right font-normal">Weight</th>
+                    <th scope="col" className="pb-1.5 text-right font-normal">Reps</th>
+                    <th scope="col" className="pb-1.5 text-right font-normal">RPE</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sets.map((s) => (
+                    <tr key={s.id} className="border-t border-border">
+                      <td className="py-2 text-muted-foreground">{s.set_number}</td>
+                      <td className="py-2 text-right">{s.weight || "Bodyweight"}</td>
+                      <td className="py-2 text-right">{s.reps ?? "–"}</td>
+                      <td className="py-2 text-right text-muted-foreground">{s.rpe ?? "–"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Panel>
           );
         })}
       </div>
-    </div>
+    </Page>
   );
 }

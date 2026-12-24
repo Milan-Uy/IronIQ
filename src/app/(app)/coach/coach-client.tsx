@@ -1,80 +1,96 @@
 "use client";
 
-import { useTransition, useState } from "react";
+import { useState, useTransition } from "react";
 import { useChat } from "@ai-sdk/react";
-import { DefaultChatTransport } from "ai";
-import type { UIMessage as Message } from "ai";
-import { ChatMessageList } from "@/components/coach/chat-message-list";
-import { ChatInput } from "@/components/coach/chat-input";
-import { Button } from "@/components/ui/button";
+import {
+  DefaultChatTransport,
+  isToolOrDynamicToolUIPart,
+  lastAssistantMessageIsCompleteWithApprovalResponses,
+  type UIMessage,
+} from "ai";
 import { RotateCcw } from "lucide-react";
-import { clearHistory } from "./actions";
 import { toast } from "sonner";
+import { ChatInput } from "@/components/coach/chat-input";
+import { ChatMessageList } from "@/components/coach/chat-message-list";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { Button } from "@/components/ui/button";
+import { clearHistory } from "./actions";
 
-export function CoachClient({ initialMessages }: { initialMessages: Message[] }) {
-  const { messages, sendMessage, status, setMessages, error, addToolApprovalResponse } = useChat({
-    messages: initialMessages,
-    transport: new DefaultChatTransport({ api: "/api/chat" }),
-  });
+export function CoachClient({
+  initialMessages,
+  initialInput,
+}: {
+  initialMessages: UIMessage[];
+  initialInput: string;
+}) {
+  const { messages, sendMessage, status, stop, regenerate, setMessages, error, clearError, addToolApprovalResponse } =
+    useChat({
+      messages: initialMessages,
+      transport: new DefaultChatTransport({ api: "/api/chat" }),
+      // Approve / Decline only takes effect once it is sent back to the server.
+      sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
+    });
 
-  const [input, setInput] = useState("");
-  const [isPending, startTransition] = useTransition();
-  const isLoading = status === "streaming" || status === "submitted";
+  const [input, setInput] = useState(initialInput);
+  const [confirming, setConfirming] = useState(false);
+  const [isClearing, startClearing] = useTransition();
+  const busy = status === "streaming" || status === "submitted";
+  const awaitingApproval =
+    !busy &&
+    !!messages.at(-1)?.parts.some((p) => isToolOrDynamicToolUIPart(p) && p.state === "approval-requested");
 
-  function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!input.trim() || isLoading) return;
-    sendMessage({ text: input.trim() });
+  function send(text: string) {
+    if (!text.trim() || busy || awaitingApproval) return;
+    clearError();
+    void sendMessage({ text: text.trim() });
     setInput("");
   }
 
-  function handleClearHistory() {
-    startTransition(async () => {
+  function handleClear() {
+    startClearing(async () => {
       const result = await clearHistory();
       if (result?.error) {
         toast.error(result.error);
-      } else {
-        setMessages([]);
+        return;
       }
+      clearError();
+      setMessages([]);
     });
   }
 
   return (
-    <div className="flex h-[calc(100vh-5rem)] flex-col">
-      <div className="flex items-center justify-between border-b border-border px-4 py-3">
-        <div>
-          <h1 className="tight-display text-base font-medium">AI Coach</h1>
-          <p className="text-xs text-muted-foreground">Powered by Gemini</p>
-        </div>
+    <div className="flex h-[calc(100dvh-3.5rem-5rem)] flex-col md:h-dvh">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4 md:h-16 md:px-8">
+        <h1 className="text-base font-medium">Coach</h1>
         {messages.length > 0 && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="h-8 gap-1.5 text-xs text-muted-foreground"
-            onClick={handleClearHistory}
-            disabled={isPending || isLoading}
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            New Chat
+          <Button variant="ghost" size="sm" onClick={() => setConfirming(true)} disabled={busy || isClearing}>
+            <RotateCcw aria-hidden /> New chat
           </Button>
         )}
-      </div>
-      {error && (
-        <div className="mx-4 mt-3 rounded-lg border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-          {error.message}
-        </div>
-      )}
+      </header>
       <ChatMessageList
         messages={messages}
-        isLoading={isLoading}
-        onApprove={(id) => addToolApprovalResponse({ id, approved: true })}
-        onDeny={(id) => addToolApprovalResponse({ id, approved: false })}
+        status={status}
+        error={error}
+        onPrompt={send}
+        onRetry={() => void regenerate()}
+        onRespond={(id, approved) => void addToolApprovalResponse({ id, approved })}
       />
       <ChatInput
-        input={input}
-        isLoading={isLoading}
-        onInputChange={(e) => setInput(e.target.value)}
-        onSubmit={handleSubmit}
+        value={input}
+        onChange={setInput}
+        onSubmit={() => send(input)}
+        onStop={() => void stop()}
+        busy={busy}
+        awaitingApproval={awaitingApproval}
+      />
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title="Start a new chat?"
+        description="This deletes the current conversation. Changes the coach made to your programs stay."
+        confirmLabel="Delete and start new"
+        onConfirm={handleClear}
       />
     </div>
   );

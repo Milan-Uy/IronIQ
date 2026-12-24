@@ -1,63 +1,32 @@
 "use client";
 
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import type { WeeklyVolume } from "@/lib/supabase/insights";
+import { formatVolume, plural } from "@/lib/format";
+import { axisTick, tooltipProps } from "./chart-theme";
 
-interface WeeklyVolume {
-  week: string;
-  volume: number;
-}
-
-const tooltipStyle = {
-  backgroundColor: "var(--chart-tooltip-bg)",
-  border: "1px solid color-mix(in oklch, var(--primary) 30%, transparent)",
-  borderRadius: 6,
-  fontSize: 12,
-  boxShadow: "var(--shadow-stripe-elevated)",
-};
-
-export function VolumeChart({ data }: { data: WeeklyVolume[] }) {
-  if (data.length === 0) {
-    return (
-      <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
-        No data yet
-      </div>
-    );
-  }
-
+export function VolumeChart({ data, unit, height = 220 }: { data: WeeklyVolume[]; unit: string; height?: number }) {
   return (
-    <ResponsiveContainer width="100%" height={200}>
-      <BarChart data={data} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-        <defs>
-          <linearGradient id="volumeFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" style={{ stopColor: "var(--primary)", stopOpacity: 0.95 }} />
-            <stop offset="100%" style={{ stopColor: "var(--primary)", stopOpacity: 0.5 }} />
-          </linearGradient>
-        </defs>
-        <XAxis
-          dataKey="week"
-          tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-          axisLine={false}
-          tickLine={false}
-        />
-        <YAxis
-          tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-          axisLine={false}
-          tickLine={false}
-          tickFormatter={(v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v)}
-        />
+    <ResponsiveContainer width="100%" height={height}>
+      <BarChart data={data} margin={{ top: 8, right: 0, left: -16, bottom: 0 }} accessibilityLayer>
+        <CartesianGrid vertical={false} stroke="var(--chart-grid-2)" />
+        <XAxis dataKey="week" tick={axisTick} axisLine={false} tickLine={false} tickMargin={8} />
+        <YAxis tick={axisTick} axisLine={false} tickLine={false} tickFormatter={formatVolume} />
         <Tooltip
-          contentStyle={tooltipStyle}
-          formatter={(value) => [`${Number(value).toLocaleString()} lbs`, "Volume"]}
-          cursor={{ fill: "var(--muted)", fillOpacity: 0.35 }}
+          {...tooltipProps}
+          cursor={{ fill: "var(--muted)", fillOpacity: 0.6 }}
+          labelFormatter={(week) => `Week from ${week}`}
+          formatter={(value, _name, item) => [
+            `${Number(value).toLocaleString()} ${unit} · ${plural(item.payload.sessions, "workout")}`,
+            "Volume",
+          ]}
         />
-        <Bar dataKey="volume" fill="url(#volumeFill)" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="volume" radius={[4, 4, 0, 0]} maxBarSize={44} isAnimationActive={false}>
+          {data.map((w, i) => (
+            // The current week is the one being compared, so it carries the full colour.
+            <Cell key={w.week} fill="var(--chart-1)" fillOpacity={i === data.length - 1 ? 1 : 0.45} />
+          ))}
+        </Bar>
       </BarChart>
     </ResponsiveContainer>
   );

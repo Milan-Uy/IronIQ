@@ -1,5 +1,5 @@
 import { google } from "@ai-sdk/google";
 
 export function getModel() {
-  return google("gemini-2.5-flash");
+  return google("gemini-3.5-flash-lite");
 }

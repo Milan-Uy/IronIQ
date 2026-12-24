@@ -36,4 +36,10 @@ export interface UserContext {
     setCount: number;
     totalVolume: number;
   }>;
+  /** Oldest first, rolling 7-day windows. */
+  weeklyVolume: Array<{ week: string; volume: number; sessions: number }>;
+  /** Latest record per lift, newest first. */
+  records: Array<{ exerciseName: string; weight: number; reps: number; achievedAt: string }>;
+  /** The most recent workout, summarised per exercise. */
+  lastSession: { dayName: string; exercises: Array<{ name: string; sets: string }> } | null;
 }

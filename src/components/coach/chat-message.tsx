@@ -1,111 +1,46 @@
 "use client";
 
-import type { UIMessage as Message } from "ai";
-import { Button } from "@/components/ui/button";
-import { ToolResultCard } from "./tool-result-card";
-
-function renderText(text: string) {
-  return text.split("\n").map((line, i) => {
-    if (line.startsWith("- ") || line.startsWith("* ")) {
-      return (
-        <li key={i} className="ml-4 list-disc">
-          {line.slice(2)}
-        </li>
-      );
-    }
-    if (line.startsWith("# ")) return <h3 key={i} className="font-semibold">{line.slice(2)}</h3>;
-    if (line.startsWith("## ")) return <h4 key={i} className="font-medium">{line.slice(3)}</h4>;
-    if (line === "") return <div key={i} className="h-2" />;
-    return <p key={i}>{line}</p>;
-  });
-}
+import { getToolOrDynamicToolName, isToolOrDynamicToolUIPart, type UIMessage } from "ai";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { ToolCard } from "./tool-card";
 
 export function ChatMessage({
   message,
-  onApprove,
-  onDeny,
+  onRespond,
 }: {
-  message: Message;
-  onApprove?: (approvalId: string) => void;
-  onDeny?: (approvalId: string) => void;
+  message: UIMessage;
+  onRespond: (approvalId: string, approved: boolean) => void;
 }) {
-  const isUser = message.role === "user";
-
-  const textContent = message.parts
-    .filter((p) => p.type === "text")
-    .map((p) => (p as { type: "text"; text: string }).text)
-    .join("");
-
-  const toolParts = message.parts.filter(
-    (p) => p.type === "dynamic-tool"
-  ) as Array<{
-    type: "dynamic-tool";
-    toolName: string;
-    state: string;
-    output?: unknown;
-  }>;
-
-  const approvalParts = message.parts.filter(
-    (p) => p.type === "tool-approval-request"
-  ) as unknown as Array<{
-    type: "tool-approval-request";
-    approvalId: string;
-    toolCall: { toolName: string; input: unknown };
-  }>;
+  if (message.role === "user") {
+    return (
+      <div className="flex justify-end">
+        <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary px-4 py-2.5 text-sm leading-relaxed break-words whitespace-pre-wrap text-primary-foreground">
+          {message.parts.map((p) => (p.type === "text" ? p.text : "")).join("")}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className={`flex ${isUser ? "justify-end" : "justify-start"} px-4 py-1.5`}>
-      <div
-        className={`max-w-[85%] rounded-lg px-4 py-3 text-sm font-[400] shadow-[var(--shadow-stripe-standard)] ${
-          isUser
-            ? "bg-primary text-primary-foreground"
-            : "border border-border/60 bg-card text-foreground"
-        }`}
-      >
-        {isUser ? (
-          <p>{textContent}</p>
-        ) : (
-          <div className="space-y-1">
-            {textContent && <div>{renderText(textContent)}</div>}
-            {toolParts
-              .filter((p) => p.state === "output-available")
-              .map((p, i) => (
-                <ToolResultCard
-                  key={i}
-                  toolName={p.toolName}
-                  result={p.output as Record<string, unknown>}
-                />
-              ))}
-            {approvalParts.map((p) => (
-              <div
-                key={p.approvalId}
-                className="mt-2 rounded-lg border border-border/60 bg-muted/40 p-3"
-              >
-                <p className="mb-2 text-xs font-medium">
-                  Approve <span className="text-primary">{p.toolCall.toolName.replace(/_/g, " ")}</span>?
-                </p>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    className="h-7 text-xs"
-                    onClick={() => onApprove?.(p.approvalId)}
-                  >
-                    Approve
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-7 text-xs"
-                    onClick={() => onDeny?.(p.approvalId)}
-                  >
-                    Deny
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+    <div className="space-y-4">
+      {message.parts.map((part, i) => {
+        if (part.type === "text" && part.text) return <CoachText key={i} text={part.text} />;
+        if (isToolOrDynamicToolUIPart(part)) {
+          return (
+            <ToolCard key={part.toolCallId} name={getToolOrDynamicToolName(part)} part={part} onRespond={onRespond} />
+          );
+        }
+        return null;
+      })}
+    </div>
+  );
+}
+
+function CoachText({ text }: { text: string }) {
+  return (
+    <div className="space-y-3 text-[15px] leading-relaxed break-words [&_a]:text-primary-tint [&_a]:underline [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_h1]:text-base [&_h1]:font-medium [&_h2]:text-base [&_h2]:font-medium [&_h3]:text-[15px] [&_h3]:font-medium [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_strong]:font-semibold [&_table]:w-full [&_table]:text-sm [&_td]:border-t [&_td]:py-1.5 [&_td]:pr-3 [&_th]:py-1.5 [&_th]:pr-3 [&_th]:text-left [&_th]:font-medium [&_ul]:list-disc [&_ul]:pl-5">
+      <Markdown remarkPlugins={[remarkGfm]}>{text}</Markdown>
     </div>
   );
 }

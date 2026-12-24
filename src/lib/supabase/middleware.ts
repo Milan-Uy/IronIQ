@@ -45,17 +45,22 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Server actions POST to the page they were called from. Redirecting those would drop the
+  // demo seeding, which runs on the landing page just after the guest is signed in.
+  const isPageView = request.method === "GET" || request.method === "HEAD";
+
   // Redirect authenticated users away from auth pages
-  if (user && isAuthPage) {
+  // (but let /auth/callback run: a guest linking Google is already signed in)
+  if (user && isPageView && isAuthPage && !request.nextUrl.pathname.startsWith("/auth/")) {
     const url = request.nextUrl.clone();
-    url.pathname = "/coach";
+    url.pathname = "/dashboard";
     return NextResponse.redirect(url);
   }
 
-  // Redirect root to coach for authenticated users
-  if (user && request.nextUrl.pathname === "/") {
+  // Redirect root to the dashboard for authenticated users
+  if (user && isPageView && request.nextUrl.pathname === "/") {
     const url = request.nextUrl.clone();
-    url.pathname = "/coach";
+    url.pathname = "/dashboard";
     return NextResponse.redirect(url);
   }
 

@@ -21,6 +21,11 @@ async function getCurrentUserId(): Promise<string> {
   return user.id;
 }
 
+/** A first program is ready to train straight away; later ones never replace the active one. */
+async function activateIfNoneActive(userId: string, programId: string) {
+  if (!(await programs.getActiveProgram(userId))) await programs.setActiveProgram(userId, programId);
+}
+
 export async function createProgram(prevState: { error?: string } | null, formData: FormData) {
   const userId = await getCurrentUserId();
 
@@ -32,13 +37,14 @@ export async function createProgram(prevState: { error?: string } | null, formDa
   if (!parsed.success) return { error: "Invalid input" };
   const { name, splitType, daysPerWeek } = parsed.data;
 
+  let id: string;
   try {
-    const id = await programs.createProgram(userId, name, splitType, daysPerWeek);
-    redirect(`/program/${id}`);
-  } catch (e) {
-    if ((e as any)?.digest?.startsWith("NEXT_REDIRECT")) throw e;
+    id = await programs.createProgram(userId, name, splitType, daysPerWeek);
+    await activateIfNoneActive(userId, id);
+  } catch {
     return { error: "Failed to create program" };
   }
+  redirect(`/program/${id}`);
 }
 
 export async function updateProgram(programId: string, fields: { name?: string; split_type?: string; days_per_week?: number }) {
@@ -80,13 +86,14 @@ export async function adoptTemplate(templateKey: string) {
   const template = getTemplate(templateKey);
   if (!template) return { error: "Template not found" };
 
+  let id: string;
   try {
-    const id = await programs.adoptTemplate(userId, template);
-    redirect(`/program/${id}`);
-  } catch (e) {
-    if ((e as any)?.digest?.startsWith("NEXT_REDIRECT")) throw e;
-    return { error: "Failed to adopt template" };
+    id = await programs.adoptTemplate(userId, template);
+    await activateIfNoneActive(userId, id);
+  } catch {
+    return { error: "Failed to add the template" };
   }
+  redirect(`/program/${id}`);
 }
 
 export async function createDay(programId: string, name: string, targetMuscles: string[]) {
@@ -118,11 +125,11 @@ export async function updateDay(dayId: string, programId: string, fields: { name
 export async function deleteDay(dayId: string, programId: string) {
   try {
     await programs.deleteDay(dayId);
-    revalidatePath(`/program/${programId}`);
-    return {};
   } catch {
     return { error: "Failed to delete day" };
   }
+  revalidatePath(`/program/${programId}`);
+  redirect(`/program/${programId}`);
 }
 
 export async function reorderDays(programId: string, dayIds: string[]) {

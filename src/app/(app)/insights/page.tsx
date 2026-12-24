@@ -1,69 +1,70 @@
-import { Suspense } from "react";
-import { createClient } from "@/lib/supabase/server";
+import type { Metadata } from "next";
+import { BarChart3 } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
+import { Overview } from "@/components/insights/overview";
+import { SessionHistory } from "@/components/insights/session-list";
+import { Page, PageHeader } from "@/components/page";
+import { LinkButton } from "@/components/ui/link-button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   getCompletedSessions,
-  getVolumeByWeek,
-  getVolumeByMuscleGroup,
+  getProgressionForExercise,
   getRecentExerciseNames,
+  getVolumeByMuscleGroup,
+  getVolumeByWeek,
 } from "@/lib/supabase/insights";
-import { InsightsClient } from "./insights-client";
+import { getProfile, getUser } from "@/lib/supabase/server";
 
-async function getInsightsData(userId: string) {
-  const [sessions, weeklyVolume, muscleBalance, exerciseNames] = await Promise.all([
-    getCompletedSessions(userId, 20, 0),
-    getVolumeByWeek(userId, 8),
-    getVolumeByMuscleGroup(userId, 30),
-    getRecentExerciseNames(userId),
-  ]);
+export const metadata: Metadata = { title: "Insights" };
 
-  const weekStart = new Date();
-  weekStart.setDate(weekStart.getDate() - weekStart.getDay() + 1);
-  weekStart.setHours(0, 0, 0, 0);
-
-  const thisWeekSessions = sessions.filter(
-    (s) => new Date(s.completed_at) >= weekStart
-  );
-
-  return {
-    sessions,
-    weeklyVolume,
-    muscleBalance,
-    exerciseNames,
-    totalSessionsThisWeek: thisWeekSessions.length,
-    totalVolumeThisWeek: thisWeekSessions.reduce((acc, s) => acc + s.total_volume, 0),
-  };
-}
-
-async function InsightsContent({ userId }: { userId: string }) {
-  const data = await getInsightsData(userId);
-  return <InsightsClient {...data} />;
-}
-
-export default async function InsightsPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+export default async function InsightsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const [user, { tab }] = await Promise.all([getUser(), searchParams]);
   if (!user) return null;
 
+  const [profile, sessions, weeklyVolume, muscleBalance, exerciseNames] = await Promise.all([
+    getProfile(),
+    getCompletedSessions(user.id, 20),
+    getVolumeByWeek(user.id, 8),
+    getVolumeByMuscleGroup(user.id, 30),
+    getRecentExerciseNames(user.id),
+  ]);
+  const progression = exerciseNames.length > 0 ? await getProgressionForExercise(user.id, exerciseNames[0]) : [];
+  const unit = profile?.weight_unit ?? "lbs";
+
   return (
-    <div className="pb-20">
-      <div className="px-4 pb-2 pt-6">
-        <h1 className="tight-display text-2xl font-[400] text-foreground">Insights</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Track your progress and training history</p>
-      </div>
-      <Suspense
-        fallback={
-          <div className="mx-auto max-w-lg px-4 py-6 animate-pulse space-y-6">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="h-20 rounded-xl bg-muted" />
-              <div className="h-20 rounded-xl bg-muted" />
-            </div>
-            <div className="h-52 rounded-xl bg-muted" />
-            <div className="h-52 rounded-xl bg-muted" />
-          </div>
-        }
-      >
-        <InsightsContent userId={user.id} />
-      </Suspense>
-    </div>
+    <Page>
+      <PageHeader title="Insights" description="How your strength and volume are moving" />
+      {sessions.length === 0 ? (
+        <EmptyState
+          icon={BarChart3}
+          title="No workouts yet"
+          description="Finish your first workout and your strength trend, weekly volume and muscle balance start here."
+          action={<LinkButton href="/track">Start a workout</LinkButton>}
+        />
+      ) : (
+        <Tabs defaultValue={tab === "history" ? "history" : "overview"}>
+          <TabsList className="mb-4 group-data-horizontal/tabs:h-10">
+            <TabsTrigger value="overview" className="px-4">Overview</TabsTrigger>
+            <TabsTrigger value="history" className="px-4">History</TabsTrigger>
+          </TabsList>
+          <TabsContent value="overview">
+            <Overview
+              weeklyVolume={weeklyVolume}
+              muscleBalance={muscleBalance}
+              exerciseNames={exerciseNames}
+              progression={progression}
+              unit={unit}
+            />
+          </TabsContent>
+          <TabsContent value="history">
+            <SessionHistory initialSessions={sessions} unit={unit} />
+          </TabsContent>
+        </Tabs>
+      )}
+    </Page>
   );
 }

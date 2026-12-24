@@ -1,47 +1,37 @@
-export default function AuthLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+import Image from "next/image";
+import Link from "next/link";
+import { Logo } from "@/components/logo";
+
+export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative flex min-h-dvh items-center justify-center px-4 py-12 overflow-hidden">
-      {/* Drifting background orbs */}
-      <div
-        className="pointer-events-none absolute top-[-20%] left-1/2 -translate-x-1/2 h-[500px] w-[500px] rounded-full opacity-15 blur-[100px]"
-        style={{
-          background: "oklch(0.623 0.214 259.815)",
-          animation: "ironiq-drift 8s ease-in-out infinite",
-        }}
-      />
-      <div
-        className="pointer-events-none absolute bottom-[-10%] left-1/4 h-[300px] w-[300px] rounded-full opacity-10 blur-[80px]"
-        style={{
-          background: "oklch(0.704 0.191 22.216)",
-          animation: "ironiq-drift 10s ease-in-out infinite reverse",
-        }}
-      />
-
-      {/* Hairline grid overlay */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          opacity: 0.35,
-          backgroundImage:
-            "linear-gradient(rgba(217,207,237,0.05) 1px, transparent 1px)," +
-            "linear-gradient(90deg, rgba(217,207,237,0.05) 1px, transparent 1px)",
-          backgroundSize: "60px 60px",
-          maskImage: "radial-gradient(ellipse at center, #000 30%, transparent 75%)",
-          WebkitMaskImage: "radial-gradient(ellipse at center, #000 30%, transparent 75%)",
-        }}
-      />
-
-      <div
-        className="relative w-full max-w-sm"
-        style={{ animation: "ironiq-fade-in .5s ease both" }}
-      >
-        {children}
+    <div className="grid min-h-dvh lg:grid-cols-2">
+      <div className="flex flex-col px-6 py-6 md:px-10">
+        <header className="flex">
+          <Link href="/" aria-label="IronIQ home">
+            <Logo />
+          </Link>
+        </header>
+        <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">{children}</main>
       </div>
+      <aside
+        className="relative hidden overflow-hidden border-l border-border bg-card lg:flex lg:flex-col lg:justify-center"
+        style={{ background: "var(--gradient-hero), var(--card)" }}
+      >
+        <div className="px-14">
+          <p className="tight-hero max-w-md text-4xl leading-tight font-light">Train like you have a coach.</p>
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground">
+            Your program, every set you log, and a coach that has read both.
+          </p>
+        </div>
+        <Image
+          src="/screens/dashboard.png"
+          alt=""
+          width={1440}
+          height={900}
+          className="mt-12 ml-14 w-[125%] max-w-none rounded-tl-xl border border-input"
+          priority
+        />
+      </aside>
     </div>
   );
 }

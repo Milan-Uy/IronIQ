@@ -1,1165 +1,183 @@
-"use client";
-
+import Image from "next/image";
 import Link from "next/link";
-import { Zap } from "lucide-react";
-import {
-  MountReveal,
-  Reveal,
-  CountUp,
-  PulseDot,
-  MarqueeStrip,
-  AnimatedLineChart,
-} from "@/components/marketing/animations";
+import { ArrowRight } from "lucide-react";
+import { TryDemoButton } from "@/components/auth/try-demo-button";
+import { Logo } from "@/components/logo";
+import { LinkButton } from "@/components/ui/link-button";
+import { cn } from "@/lib/utils";
 
-// ── Logo mark ──────────────────────────────────────────────────
-function LogoMark({ size = 26 }: { size?: number }) {
-  return (
-    <div
-      style={{
-        width: size,
-        height: size,
-        borderRadius: 7,
-        background: "linear-gradient(140deg, #7c6aef 0%, #c084fc 100%)",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        boxShadow: "0 0 24px rgba(124,106,239,0.5)",
-        flexShrink: 0,
-      }}
-    >
-      <Zap
-        style={{ fill: "#fff", stroke: "none" }}
-        width={Math.round(size * 0.54)}
-        height={Math.round(size * 0.54)}
-      />
-    </div>
-  );
-}
+const REPO = "https://github.com/Milan-Uy/IronIQ";
 
-// ── Hero phone mockup ──────────────────────────────────────────
-function HeroProductVisual() {
-  const exerciseRows = [
-    { s: 1, w: "180", r: "10", e: "7",   done: true },
-    { s: 2, w: "200", r: "8",  e: "8",   done: true },
-    { s: 3, w: "200", r: "8",  e: "8.5", done: false, active: true },
-  ];
-  const upNext = [
-    { n: "Romanian Deadlift", m: "Hamstrings", c: "#fb923c", s: "3 × 10" },
-    { n: "Walking Lunge",     m: "Glutes",     c: "#fb7185", s: "3 × 12" },
-    { n: "Leg Curl",          m: "Hamstrings", c: "#fb923c", s: "3 × 12–15" },
-  ];
+const FEATURES = [
+  {
+    title: "Log a set in one tap",
+    body: "Last time's numbers are already filled in. Tap the check to repeat them, or type over them to go heavier. The rest timer starts by itself.",
+    image: "/screens/workout-mobile.png",
+    alt: "A workout in progress on a phone, with sets checked off and a rest timer running",
+    phone: true,
+  },
+  {
+    title: "A coach that asks before it edits",
+    body: "It has read your program and your recent sets. When it wants to change something, you see exactly what, and nothing happens until you approve.",
+    image: "/screens/coach.png",
+    alt: "The coach proposing a new program with Approve and Decline buttons",
+    phone: false,
+  },
+  {
+    title: "See whether it's working",
+    body: "Estimated one-rep max for each lift, weekly volume, and how your sets are spread across muscle groups.",
+    image: "/screens/insights.png",
+    alt: "The insights page with a strength trend, weekly volume and muscle balance",
+    phone: false,
+  },
+];
 
-  return (
-    <div className="relative flex items-center justify-center" style={{ height: 580 }}>
-      {/* Ambient glow */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute"
-        style={{
-          inset: -40,
-          background: "radial-gradient(ellipse at center, rgba(124,106,239,0.25) 0%, transparent 60%)",
-          filter: "blur(40px)",
-        }}
-      />
+const BUILD = [
+  {
+    title: "Tool calls with human approval",
+    body: "The model can create programs and edit exercises through typed tools. Each write pauses the stream until the user approves it, and ownership is checked again on the server.",
+  },
+  {
+    title: "Row-level security on user data",
+    body: "Postgres policies in Supabase decide who can read or write each program, workout and chat message. The demo gives every visitor their own anonymous account.",
+  },
+  {
+    title: "Context instead of guesswork",
+    body: "Every question goes to the model with the active program, recent volume, latest records and the last workout, plus passages retrieved from a small training knowledge base.",
+  },
+];
 
-      {/* Phone shell */}
-      <MountReveal delay={0.3} y={32} duration={1.1} style={{ position: "relative" }}>
-        <div
-          style={{
-            width: 300,
-            height: 540,
-            borderRadius: 44,
-            padding: 4,
-            background: "linear-gradient(160deg, rgba(124,106,239,0.6), rgba(60,55,80,0.4))",
-            boxShadow: "0 60px 120px -30px rgba(124,106,239,0.5), 0 30px 60px -15px rgba(0,0,0,0.6)",
-          }}
-        >
-          <div
-            style={{
-              width: "100%",
-              height: "100%",
-              borderRadius: 40,
-              overflow: "hidden",
-              background: "#131321",
-              padding: "20px 18px",
-              display: "flex",
-              flexDirection: "column",
-              gap: 14,
-              fontFamily: "var(--font-sans)",
-            }}
-          >
-            {/* Status bar */}
-            <div className="flex justify-between items-center px-2 font-mono text-[11px] text-white/40">
-              <span>9:41</span>
-              <span>● ● ●</span>
-            </div>
+const STACK = ["Next.js 16", "React 19", "TypeScript", "Tailwind CSS 4", "Supabase", "Vercel AI SDK", "Gemini", "pgvector"];
 
-            {/* Workout header */}
-            <div>
-              <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#a99afb]">
-                Today · Week 3 / 8
-              </div>
-              <div className="text-[18px] font-medium mt-0.5 text-white leading-tight tracking-tight">
-                Leg Day<br />Hypertrophy
-              </div>
-              <div className="font-mono text-[12px] text-white/40 mt-0.5">00:24:18 elapsed</div>
-            </div>
-
-            {/* Active exercise card */}
-            <div
-              style={{
-                background: "linear-gradient(135deg, rgba(124,106,239,0.15), rgba(124,106,239,0.05))",
-                border: "1px solid rgba(124,106,239,0.3)",
-                borderRadius: 14,
-                padding: "14px 14px 12px",
-              }}
-            >
-              <div className="flex justify-between items-start">
-                <div>
-                  <div className="text-[14px] font-medium text-white">Hack Squat</div>
-                  <div className="font-mono text-[10px] text-white/40 mt-0.5 tracking-[0.04em]">
-                    4 × 8–10 · 120s rest
-                  </div>
-                </div>
-                <span
-                  style={{
-                    fontSize: 9,
-                    padding: "3px 8px",
-                    borderRadius: 999,
-                    background: "rgba(251,146,60,0.18)",
-                    color: "#fb923c",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.1em",
-                    fontFamily: "var(--font-mono)",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  Quads
-                </span>
-              </div>
-
-              {/* Sets mini table */}
-              <div
-                style={{
-                  marginTop: 10,
-                  display: "grid",
-                  gridTemplateColumns: "auto 1fr 1fr 1fr auto",
-                  gap: 8,
-                  alignItems: "center",
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                }}
-              >
-                {exerciseRows.map((row) => (
-                  <>
-                    <span key={`s-${row.s}`} className="text-white/30">{row.s}</span>
-                    <span key={`w-${row.s}`} style={{ color: row.active ? "#fafafa" : "rgba(255,255,255,0.5)" }}>{row.w} lb</span>
-                    <span key={`r-${row.s}`} style={{ color: row.active ? "#fafafa" : "rgba(255,255,255,0.5)" }}>{row.r} rep</span>
-                    <span key={`e-${row.s}`} style={{ color: row.active ? "#fafafa" : "rgba(255,255,255,0.5)" }}>RPE {row.e}</span>
-                    <span
-                      key={`c-${row.s}`}
-                      className={row.done ? `ironiq-tick-${row.s}` : undefined}
-                      style={{
-                        width: 16,
-                        height: 16,
-                        borderRadius: 4,
-                        background: row.done ? "#7c6aef" : (row.active ? "rgba(124,106,239,0.2)" : "transparent"),
-                        border: row.done ? "none" : "1px solid rgba(255,255,255,0.18)",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        color: "#fff",
-                        fontSize: 9,
-                      }}
-                    >
-                      {row.done ? "✓" : ""}
-                    </span>
-                  </>
-                ))}
-              </div>
-            </div>
-
-            {/* Mini coach message */}
-            <div
-              style={{
-                background: "rgba(255,255,255,0.025)",
-                border: "1px solid rgba(255,255,255,0.07)",
-                borderRadius: 12,
-                padding: "10px 12px",
-                display: "flex",
-                gap: 10,
-                alignItems: "flex-start",
-              }}
-            >
-              <LogoMark size={22} />
-              <div className="text-[12px] text-white/75 leading-relaxed">
-                Last set was clean — push 205 on the next one.
-              </div>
-            </div>
-
-            {/* Up next */}
-            <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/30">Up next</div>
-            {upNext.map((ex) => (
-              <div
-                key={ex.n}
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  padding: "8px 12px",
-                  borderRadius: 10,
-                  background: "rgba(255,255,255,0.025)",
-                  border: "1px solid rgba(255,255,255,0.05)",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ width: 6, height: 6, borderRadius: 999, background: ex.c, display: "inline-block" }} />
-                  <span style={{ fontSize: 13, color: "rgba(255,255,255,0.8)" }}>{ex.n}</span>
-                </div>
-                <span style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "rgba(255,255,255,0.3)" }}>{ex.s}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </MountReveal>
-
-      {/* Floating coach bubble — top-right */}
-      <MountReveal
-        delay={0.9}
-        y={-8}
-        duration={0.7}
-        style={{
-          position: "absolute",
-          top: 16,
-          right: -8,
-          zIndex: 5,
-        }}
-      >
-        <div
-          style={{
-            background: "rgba(20,18,32,0.92)",
-            backdropFilter: "blur(12px)",
-            border: "1px solid rgba(124,106,239,0.4)",
-            borderRadius: 14,
-            padding: "12px 14px",
-            maxWidth: 220,
-            boxShadow: "0 20px 40px -10px rgba(0,0,0,0.5)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-            <PulseDot size={8} color="#7c6aef" />
-            <span
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: 10,
-                color: "#a99afb",
-                textTransform: "uppercase",
-                letterSpacing: "0.14em",
-              }}
-            >
-              Coach
-            </span>
-          </div>
-          <div style={{ fontSize: 12.5, color: "#fafafa", lineHeight: 1.45 }}>
-            HRV&apos;s down today — I&apos;m cutting your last lunge set. Don&apos;t worry, we&apos;ll make it up Sunday.
-          </div>
-        </div>
-      </MountReveal>
-
-      {/* Floating PR badge — bottom-left */}
-      <MountReveal
-        delay={1.1}
-        y={8}
-        duration={0.7}
-        style={{
-          position: "absolute",
-          bottom: 24,
-          left: -16,
-          zIndex: 5,
-        }}
-      >
-        <div
-          style={{
-            background: "linear-gradient(135deg, #ef5050, #c084fc)",
-            borderRadius: 14,
-            padding: "10px 14px",
-            boxShadow: "0 16px 36px -8px rgba(239,80,80,0.5)",
-            display: "flex",
-            alignItems: "center",
-            gap: 10,
-          }}
-        >
-          <div style={{ fontSize: 18 }}>🔥</div>
-          <div>
-            <div
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: 9,
-                color: "rgba(255,255,255,0.85)",
-                textTransform: "uppercase",
-                letterSpacing: "0.14em",
-              }}
-            >
-              New PR
-            </div>
-            <div style={{ fontSize: 13, fontWeight: 600, color: "#fff" }}>Squat · 315 lb</div>
-          </div>
-        </div>
-      </MountReveal>
-    </div>
-  );
-}
-
-// ── Coach moment card ──────────────────────────────────────────
-function CoachCard({ time, type, quote }: { time: string; type: string; quote: string }) {
-  const typeMap: Record<string, { l: string; c: string }> = {
-    adjustment:  { l: "Adjustment",  c: "#a99afb" },
-    cue:         { l: "Form cue",    c: "#fbbf24" },
-    celebrate:   { l: "PR · win",    c: "#fb7185" },
-    programming: { l: "Programming", c: "#34d399" },
-  };
-  const t = typeMap[type] ?? typeMap.cue;
-
-  return (
-    <div
-      style={{
-        background: "rgba(20,18,32,0.6)",
-        backdropFilter: "blur(8px)",
-        border: "1px solid rgba(217,207,237,0.07)",
-        borderRadius: 16,
-        padding: 22,
-        display: "flex",
-        flexDirection: "column",
-        gap: 14,
-        minHeight: 200,
-      }}
-    >
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <span style={{ width: 6, height: 6, borderRadius: 999, background: t.c, display: "inline-block" }} />
-          <span
-            style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: 10,
-              color: t.c,
-              textTransform: "uppercase",
-              letterSpacing: "0.14em",
-            }}
-          >
-            {t.l}
-          </span>
-        </div>
-        <span
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: 10,
-            color: "rgba(255,255,255,0.3)",
-            letterSpacing: "0.06em",
-          }}
-        >
-          {time}
-        </span>
-      </div>
-      <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-        <LogoMark size={28} />
-        <div style={{ fontSize: 14.5, color: "#e6e2ed", lineHeight: 1.5 }}>{quote}</div>
-      </div>
-    </div>
-  );
-}
-
-// ── Data showcase: 12-week squat e1RM chart ────────────────────
-function DataShowcase() {
-  const data = [285, 290, 292, 295, 295, 300, 305, 305, 308, 312, 315, 318];
-
-  return (
-    <div
-      style={{
-        position: "relative",
-        borderRadius: 20,
-        background: "linear-gradient(160deg, rgba(20,18,32,0.9), rgba(15,14,24,0.6))",
-        border: "1px solid rgba(217,207,237,0.07)",
-        padding: 28,
-        boxShadow: "0 40px 80px -30px rgba(0,0,0,0.5)",
-      }}
-    >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
-        <div>
-          <div
-            style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: 10,
-              color: "#a99afb",
-              textTransform: "uppercase",
-              letterSpacing: "0.16em",
-            }}
-          >
-            e1RM · Back Squat
-          </div>
-          <div
-            style={{
-              fontSize: 36,
-              fontWeight: 300,
-              color: "#fafafa",
-              letterSpacing: "-0.02em",
-              fontFamily: "var(--font-mono)",
-              marginTop: 4,
-              fontFeatureSettings: "'tnum'",
-            }}
-          >
-            318<span style={{ fontSize: 18, color: "rgba(255,255,255,0.4)", marginLeft: 6 }}>lb</span>
-          </div>
-        </div>
-        <div
-          style={{
-            padding: "5px 10px",
-            borderRadius: 999,
-            background: "rgba(52,211,153,0.12)",
-            color: "#34d399",
-            fontFamily: "var(--font-mono)",
-            fontSize: 11,
-            fontWeight: 500,
-          }}
-        >
-          ↑ +33 lb · 12wk
-        </div>
-      </div>
-
-      {/* Animated line chart */}
-      <AnimatedLineChart data={data} width={480} height={320} />
-
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          padding: "0 4px",
-          marginTop: 4,
-          fontFamily: "var(--font-mono)",
-          fontSize: 9,
-          color: "rgba(255,255,255,0.3)",
-          letterSpacing: "0.08em",
-        }}
-      >
-        {["W1", "W3", "W5", "W7", "W9", "W11"].map((w) => (
-          <span key={w}>{w}</span>
-        ))}
-      </div>
-
-      <div
-        style={{
-          marginTop: 20,
-          paddingTop: 18,
-          borderTop: "1px solid rgba(217,207,237,0.06)",
-          display: "grid",
-          gridTemplateColumns: "repeat(3, 1fr)",
-          gap: 16,
-        }}
-      >
-        {[
-          { l: "Volume / wk", v: "28.6k", d: "lb" },
-          { l: "PRs · 8wk",   v: "12",    d: "lifts" },
-          { l: "Recovery",    v: "86",     d: "/100" },
-        ].map((s) => (
-          <div key={s.l}>
-            <div
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: 9,
-                color: "rgba(255,255,255,0.3)",
-                textTransform: "uppercase",
-                letterSpacing: "0.14em",
-              }}
-            >
-              {s.l}
-            </div>
-            <div
-              style={{
-                fontFamily: "var(--font-mono)",
-                fontSize: 22,
-                fontWeight: 400,
-                color: "#fafafa",
-                letterSpacing: "-0.02em",
-                marginTop: 2,
-                fontFeatureSettings: "'tnum'",
-              }}
-            >
-              {s.v}
-              <span style={{ fontSize: 11, color: "rgba(255,255,255,0.35)", marginLeft: 4 }}>{s.d}</span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ── Main landing page ──────────────────────────────────────────
 export default function LandingPage() {
-  const coachMoments = [
-    { time: "Mon · 06:42", type: "adjustment", quote: "Last bench session was a grinder — RPE 9.5 on your top set. I'm trimming today's volume by 20% and sliding heavy day to Thursday." },
-    { time: "Wed · 17:15", type: "cue",        quote: "On RDLs, push your hips back like you're closing a car door with no hands. Bar should drag your shins." },
-    { time: "Fri · 21:08", type: "celebrate",  quote: "That's a 5-pound squat PR — third one this block. You've added 30 lb to your top set since February. Keep it locked in." },
-    { time: "Sat · 09:00", type: "adjustment", quote: "Sleep was light (5h 12m) and HRV is down 14%. Today's session is now movement quality only. Heavy work moves to Sunday." },
-    { time: "Sun · 15:30", type: "programming",quote: "You've hit your hypertrophy block targets. Next 4 weeks pivot to strength: lower reps, longer rest, two big lifts per session." },
-    { time: "Mon · 07:00", type: "cue",        quote: "Gym out of 45s? Plate calc says: 45 + 25 + 10 each side gets you to 245. Two sets at 245 instead of three at 250." },
-  ];
-
-  const principles = [
-    { n: "01", t: "Logs every set",          d: "Weight, reps, and RPE — every set is captured and visible to your coach." },
-    { n: "02", t: "Tracks your volume",      d: "See weekly sets per muscle group, progression trends, and where you're stalling." },
-    { n: "03", t: "Structures your program", d: "Build programs with custom days and exercises, then track every session against your plan." },
-    { n: "04", t: "Speaks gym, not jargon",  d: "Coaching cues land like a real person texting you back." },
-  ];
-
-  const signalList = [
-    "8-week volume per muscle group with auto-flagged imbalances",
-    "Estimated 1RM trends across the big four lifts",
-    "Recovery score that blends sleep, soreness, and load history",
-    "PR feed — every breakthrough, dated and contextualized",
-  ];
-
-  const footerLinks = [
-    { h: "Product", l: ["The Coach", "Programs", "Tracking", "Insights"] },
-  ];
-
   return (
-    <div
-      style={{
-        background: "#08080d",
-        color: "#f5f5f7",
-        fontFamily: "var(--font-sans)",
-        minHeight: "100vh",
-      }}
-    >
-      {/* ── NAV ── */}
-      <nav
-        style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 50,
-          background: "rgba(8,8,13,0.72)",
-          backdropFilter: "blur(16px)",
-          borderBottom: "1px solid rgba(217,207,237,0.05)",
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 1240,
-            margin: "0 auto",
-            padding: "16px 28px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <Link href="/" style={{ display: "flex", alignItems: "center", gap: 10, textDecoration: "none" }}>
-            <LogoMark size={26} />
-            <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-0.01em", color: "#fafafa" }}>IronIQ</span>
+    <div className="overflow-x-clip">
+      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-8">
+          <Link href="/" aria-label="IronIQ home">
+            <Logo />
           </Link>
-          <div style={{ display: "flex", alignItems: "center", gap: 24, fontSize: 13 }}>
-            <Link href="/coach" style={{ color: "#a8a3b3", textDecoration: "none" }}>The Coach</Link>
-            <Link href="/program" style={{ color: "#a8a3b3", textDecoration: "none" }}>Programs</Link>
-            <Link href="/login" style={{ color: "#a8a3b3", textDecoration: "none", whiteSpace: "nowrap" }}>Sign in</Link>
-            <Link
-              href="/signup"
-              style={{
-                fontSize: 13,
-                fontWeight: 500,
-                background: "#fafafa",
-                color: "#08080d",
-                padding: "7px 16px",
-                borderRadius: 999,
-                textDecoration: "none",
-                whiteSpace: "nowrap",
-              }}
-            >
-              Start free
-            </Link>
-          </div>
+          <nav aria-label="Main" className="flex items-center gap-1 sm:gap-2">
+            <a href="#built" className="hidden px-3 py-2 text-sm text-muted-foreground hover:text-foreground sm:block">
+              How it&apos;s built
+            </a>
+            <a href={REPO} className="hidden px-3 py-2 text-sm text-muted-foreground hover:text-foreground sm:block">
+              GitHub
+            </a>
+            <LinkButton href="/login" variant="ghost">Sign in</LinkButton>
+            <LinkButton href="/signup" variant="outline">Sign up</LinkButton>
+          </nav>
         </div>
-      </nav>
+      </header>
 
-      {/* ── HERO ── */}
-      <section
-        style={{
-          position: "relative",
-          overflow: "hidden",
-          borderBottom: "1px solid rgba(217,207,237,0.06)",
-        }}
-      >
-        {/* Ambient violet + rose wash */}
-        <div
-          aria-hidden
-          style={{
-            position: "absolute",
-            inset: 0,
-            pointerEvents: "none",
-            background:
-              "radial-gradient(50% 60% at 80% 0%, rgba(124,106,239,0.22) 0%, transparent 70%)," +
-              "radial-gradient(40% 50% at 10% 80%, rgba(239,80,80,0.10) 0%, transparent 70%)",
-          }}
-        />
-        {/* Hairline grid */}
-        <div
-          aria-hidden
-          style={{
-            position: "absolute",
-            inset: 0,
-            opacity: 0.4,
-            pointerEvents: "none",
-            backgroundImage:
-              "linear-gradient(rgba(217,207,237,0.04) 1px, transparent 1px)," +
-              "linear-gradient(90deg, rgba(217,207,237,0.04) 1px, transparent 1px)",
-            backgroundSize: "80px 80px",
-            maskImage: "radial-gradient(ellipse at center, #000 30%, transparent 80%)",
-            WebkitMaskImage: "radial-gradient(ellipse at center, #000 30%, transparent 80%)",
-          }}
-        />
-
-        <div
-          style={{
-            position: "relative",
-            maxWidth: 1240,
-            margin: "0 auto",
-            padding: "72px 28px 96px",
-            display: "grid",
-            gridTemplateColumns: "1.1fr 0.9fr",
-            gap: 56,
-            alignItems: "center",
-          }}
-        >
-          {/* LEFT — copy */}
-          <div>
-            {/* Eyebrow */}
-            <MountReveal delay={0.1}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 28 }}>
-                <PulseDot size={7} color="#a99afb" />
-                <span
-                  style={{
-                    fontFamily: "var(--font-mono)",
-                    fontSize: 11,
-                    color: "#a99afb",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.18em",
-                  }}
-                >
-                  AI Strength Coaching
-                </span>
-              </div>
-            </MountReveal>
-
-            {/* Headline */}
-            <MountReveal delay={0.25}>
-              <h1
-                style={{
-                  margin: 0,
-                  fontSize: 92,
-                  fontWeight: 200,
-                  lineHeight: 0.96,
-                  letterSpacing: "-0.045em",
-                  color: "#fafafa",
-                }}
-              >
-                Train like
-                <br />
-                you have a
-                <br />
-                <span style={{ position: "relative", display: "inline-block" }}>
-                  <span style={{ fontStyle: "italic", fontWeight: 300, color: "#c4b5fd" }}>coach</span>
-                  <span
-                    style={{
-                      position: "absolute",
-                      left: -2,
-                      right: -2,
-                      bottom: 6,
-                      height: 14,
-                      background: "linear-gradient(90deg, #7c6aef, #c084fc)",
-                      opacity: 0.25,
-                      zIndex: -1,
-                      borderRadius: 2,
-                    }}
-                  />
-                </span>
-                {" "}
-                <span style={{ color: "#7c6aef", fontWeight: 400 }}>.</span>
-              </h1>
-            </MountReveal>
-
-            <MountReveal delay={0.4}>
-              <p
-                style={{
-                  margin: "32px 0 0",
-                  maxWidth: 480,
-                  fontSize: 17,
-                  color: "#c2bdcc",
-                  lineHeight: 1.55,
-                  fontWeight: 400,
-                }}
-              >
-                IronIQ writes your program, watches every set, and rewrites tomorrow before
-                you put the bar down.{" "}
-                <span style={{ color: "#fafafa" }}>
-                  It&apos;s the coach you can&apos;t afford, living in your phone.
-                </span>
-              </p>
-            </MountReveal>
-
-            {/* CTAs */}
-            <MountReveal delay={0.55}>
-              <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 36 }}>
-                <Link
-                  href="/signup"
-                  style={{
-                    position: "relative",
-                    overflow: "hidden",
-                    height: 48,
-                    padding: "0 22px",
-                    borderRadius: 12,
-                    fontWeight: 600,
-                    fontSize: 15,
-                    background: "#7c6aef",
-                    color: "#fff",
-                    textDecoration: "none",
-                    boxShadow: "0 0 0 1px rgba(124,106,239,0.4), 0 12px 32px -8px rgba(124,106,239,0.6)",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  Start your first block →
-                  <span className="ironiq-cta-shimmer" aria-hidden />
-                </Link>
-              </div>
-            </MountReveal>
-
-            {/* Stats */}
-            <MountReveal delay={0.7}>
-              <div
-                style={{
-                  marginTop: 36,
-                  paddingTop: 28,
-                  borderTop: "1px solid rgba(217,207,237,0.07)",
-                  display: "flex",
-                  gap: 40,
-                }}
-              >
-                {[
-                  { to: 47000,   label: "Lifters",      fmt: (n: number) => `${Math.round(n / 1000)}k` },
-                  { to: 2300000, label: "Sets logged",   fmt: (n: number) => `${(n / 1000000).toFixed(1)}M` },
-                  { to: 18,      label: "Avg strength ↑",fmt: (n: number) => `+${Math.round(n)}%` },
-                ].map((s) => (
-                  <div key={s.label}>
-                    <div
-                      style={{
-                        fontFamily: "var(--font-mono)",
-                        fontSize: 28,
-                        fontWeight: 300,
-                        color: "#fafafa",
-                        letterSpacing: "-0.02em",
-                      }}
-                    >
-                      <CountUp to={s.to} format={s.fmt} />
-                    </div>
-                    <div
-                      style={{
-                        fontFamily: "var(--font-mono)",
-                        fontSize: 10,
-                        color: "#7a7585",
-                        marginTop: 4,
-                        letterSpacing: "0.06em",
-                      }}
-                    >
-                      {s.label}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </MountReveal>
-          </div>
-
-          {/* RIGHT — product mockup */}
-          <HeroProductVisual />
-        </div>
-      </section>
-
-      {/* ── LIVE TICKER ── */}
-      <MarqueeStrip />
-
-      {/* ── §01 PRINCIPLES ── */}
-      <section style={{ borderBottom: "1px solid rgba(217,207,237,0.06)" }}>
-        <div
-          style={{
-            maxWidth: 1240,
-            margin: "0 auto",
-            padding: "104px 28px",
-            display: "grid",
-            gridTemplateColumns: "0.6fr 1fr",
-            gap: 80,
-          }}
-        >
-          <Reveal>
-            <div>
-              <div
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                  color: "#7c6aef",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.18em",
-                  fontWeight: 500,
-                }}
-              >
-                § 01 — Principle
-              </div>
-              <h2
-                style={{
-                  margin: "16px 0 0",
-                  fontSize: 56,
-                  fontWeight: 200,
-                  lineHeight: 1.0,
-                  letterSpacing: "-0.035em",
-                  color: "#fafafa",
-                }}
-              >
-                Plans don&apos;t
-                <br />
-                build muscle.
-                <br />
-                <span style={{ fontStyle: "italic", fontWeight: 300, color: "#c4b5fd" }}>Adjustments do.</span>
-              </h2>
-            </div>
-          </Reveal>
-          <Reveal delay={0.15}>
-            <div style={{ paddingTop: 24 }}>
-              <p style={{ margin: 0, fontSize: 19, lineHeight: 1.55, color: "#d1ccd9", maxWidth: 560 }}>
-                A static program is a fossil. Sleep is patchy, motivation drifts, the left
-                knee is grumpy this Tuesday. Real coaches read the room and rewrite the
-                session.{" "}
-                <span style={{ color: "#fafafa", fontWeight: 500 }}>
-                  So does IronIQ — between every set, every day, every block.
-                </span>
-              </p>
-              <div
-                style={{
-                  marginTop: 40,
-                  paddingTop: 28,
-                  borderTop: "1px solid rgba(217,207,237,0.07)",
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: 32,
-                }}
-              >
-                {principles.map((p) => (
-                  <div key={p.n}>
-                    <div
-                      style={{
-                        fontFamily: "var(--font-mono)",
-                        fontSize: 11,
-                        color: "#7c6aef",
-                        letterSpacing: "0.1em",
-                        marginBottom: 8,
-                      }}
-                    >
-                      {p.n}
-                    </div>
-                    <div style={{ fontSize: 16, fontWeight: 500, color: "#fafafa", marginBottom: 4 }}>{p.t}</div>
-                    <div style={{ fontSize: 13.5, color: "#a8a3b3", lineHeight: 1.55 }}>{p.d}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ── §02 COACH IN ACTION ── */}
-      <section
-        style={{
-          borderBottom: "1px solid rgba(217,207,237,0.06)",
-          background: "radial-gradient(60% 80% at 50% 0%, rgba(124,106,239,0.08) 0%, transparent 70%)",
-        }}
-      >
-        <div style={{ maxWidth: 1240, margin: "0 auto", padding: "104px 28px" }}>
-          <Reveal>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "flex-end",
-                justifyContent: "space-between",
-                marginBottom: 56,
-                gap: 40,
-              }}
-            >
-              <div>
-                <div
-                  style={{
-                    fontFamily: "var(--font-mono)",
-                    fontSize: 11,
-                    color: "#7c6aef",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.18em",
-                    fontWeight: 500,
-                  }}
-                >
-                  § 02 — The coach
-                </div>
-                <h2
-                  style={{
-                    margin: "16px 0 0",
-                    fontSize: 56,
-                    fontWeight: 200,
-                    lineHeight: 1.0,
-                    letterSpacing: "-0.035em",
-                    color: "#fafafa",
-                    maxWidth: 720,
-                  }}
-                >
-                  Less app,{" "}
-                  <span style={{ fontStyle: "italic", fontWeight: 300, color: "#c4b5fd" }}>
-                    more conversation
-                  </span>
-                  .
-                </h2>
-              </div>
-              <div style={{ fontSize: 13, color: "#a8a3b3", maxWidth: 320, textAlign: "right", flexShrink: 0 }}>
-                Real moments from the coach surface — pulled, lightly redacted, from a week of training.
-              </div>
-            </div>
-          </Reveal>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(3, 1fr)",
-              gap: 20,
-            }}
-          >
-            {coachMoments.map((m, i) => (
-              <Reveal key={m.time} delay={i * 0.08}>
-                <CoachCard time={m.time} type={m.type} quote={m.quote} />
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── §03 DATA SHOWCASE ── */}
-      <section style={{ borderBottom: "1px solid rgba(217,207,237,0.06)" }}>
-        <div
-          style={{
-            maxWidth: 1240,
-            margin: "0 auto",
-            padding: "104px 28px",
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: 80,
-            alignItems: "center",
-          }}
-        >
-          <Reveal>
-            <DataShowcase />
-          </Reveal>
-          <Reveal delay={0.2}>
-            <div>
-              <div
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                  color: "#7c6aef",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.18em",
-                  fontWeight: 500,
-                }}
-              >
-                § 03 — The signal
-              </div>
-              <h2
-                style={{
-                  margin: "16px 0 0",
-                  fontSize: 56,
-                  fontWeight: 200,
-                  lineHeight: 1.0,
-                  letterSpacing: "-0.035em",
-                  color: "#fafafa",
-                }}
-              >
-                See the{" "}
-                <span style={{ fontStyle: "italic", fontWeight: 300, color: "#c4b5fd" }}>signal</span>.
-                <br />
-                Skip the noise.
-              </h2>
-              <p style={{ marginTop: 28, fontSize: 17, color: "#c2bdcc", lineHeight: 1.55, maxWidth: 480 }}>
-                Strength trends, volume per muscle group, recovery score, PR cadence —
-                the numbers that actually move your training. No vanity metrics, no
-                step-counter graveyard.
-              </p>
-              <ul style={{ marginTop: 28, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 14 }}>
-                {signalList.map((t, i) => (
-                  <li key={i} style={{ display: "flex", alignItems: "flex-start", gap: 12, fontSize: 14.5, color: "#d1ccd9" }}>
-                    <span
-                      style={{
-                        fontFamily: "var(--font-mono)",
-                        fontSize: 11,
-                        color: "#7c6aef",
-                        marginTop: 4,
-                        flexShrink: 0,
-                        width: 18,
-                      }}
-                    >
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    {t}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ── BIG CTA STRIP ── */}
-      <section>
-        <div
-          style={{
-            maxWidth: 1240,
-            margin: "0 auto",
-            padding: "104px 28px 120px",
-            display: "grid",
-            gridTemplateColumns: "1fr auto",
-            gap: 64,
-            alignItems: "end",
-          }}
-        >
-          <Reveal>
-            <h2
-              style={{
-                margin: 0,
-                fontSize: 96,
-                fontWeight: 200,
-                lineHeight: 0.92,
-                letterSpacing: "-0.045em",
-                color: "#fafafa",
-              }}
-            >
-              Show up.
-              <br />
-              We&apos;ll handle
-              <br />
-              <span style={{ fontStyle: "italic", fontWeight: 300, color: "#c4b5fd" }}>the rest</span>
-              <span style={{ color: "#7c6aef" }}>.</span>
-            </h2>
-          </Reveal>
-          <Reveal delay={0.2}>
-            <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 280 }}>
-              <Link
-                href="/signup"
-                style={{
-                  position: "relative",
-                  overflow: "hidden",
-                  height: 56,
-                  borderRadius: 14,
-                  fontWeight: 600,
-                  fontSize: 16,
-                  background: "#fafafa",
-                  color: "#08080d",
-                  textDecoration: "none",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 10,
-                }}
-              >
-                Start training free →
-                <span className="ironiq-cta-shimmer" aria-hidden />
-              </Link>
-              <Link
-                href="/login"
-                style={{
-                  height: 56,
-                  borderRadius: 14,
-                  fontWeight: 500,
-                  fontSize: 15,
-                  background: "transparent",
-                  color: "#fafafa",
-                  border: "1px solid rgba(217,207,237,0.14)",
-                  textDecoration: "none",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                Sign in
-              </Link>
-            </div>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ── FOOTER ── */}
-      <footer
-        style={{
-          borderTop: "1px solid rgba(217,207,237,0.06)",
-          background: "rgba(217,207,237,0.015)",
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 1240,
-            margin: "0 auto",
-            padding: "48px 28px 32px",
-            display: "grid",
-            gridTemplateColumns: "1.5fr 1fr",
-            gap: 40,
-          }}
-        >
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
-              <LogoMark size={22} />
-              <span style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-0.01em", color: "#fafafa" }}>IronIQ</span>
-            </div>
-            <p style={{ margin: 0, fontSize: 13, color: "#8b8595", lineHeight: 1.55, maxWidth: 280 }}>
-              The coach you can&apos;t afford, in your phone. Built by lifters in Brooklyn, Oakland, and Berlin.
+      <main>
+        <section className="relative">
+          <div aria-hidden className="bg-grid pointer-events-none absolute inset-0 -z-10" />
+          <div className="mx-auto max-w-6xl px-4 pt-16 md:px-8 md:pt-24">
+            <h1 className="tight-hero animate-rise max-w-4xl text-5xl text-balance leading-[1.02] font-light md:text-7xl">
+              Train like you have a coach.
+            </h1>
+            <p className="animate-rise mt-6 max-w-xl text-base leading-relaxed text-muted-foreground md:text-lg">
+              IronIQ plans your week, logs every set, and answers questions with your own training in front of it.
             </p>
+            <div className="animate-rise mt-8 flex flex-wrap items-center gap-3">
+              <TryDemoButton size="lg" />
+              <LinkButton href="/signup" size="lg" variant="outline">Create an account</LinkButton>
+            </div>
+            <p className="mt-4 text-sm text-muted-foreground">
+              The demo opens with eight weeks of sample training. No sign-up.
+            </p>
+            <Image
+              src="/screens/dashboard.png"
+              alt="The IronIQ dashboard with the next workout, weekly stats, a volume chart and recent records"
+              width={1440}
+              height={900}
+              priority
+              sizes="(min-width: 1152px) 1088px, 100vw"
+              className="mt-14 h-auto w-full rounded-xl border border-input shadow-[var(--shadow-stripe-deep)]"
+            />
           </div>
-          {footerLinks.map((col) => (
-            <div key={col.h}>
-              <div
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 11,
-                  color: "#a99afb",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.16em",
-                  marginBottom: 14,
-                }}
-              >
-                {col.h}
+        </section>
+
+        <section aria-label="Features" className="mx-auto max-w-6xl space-y-24 px-4 py-24 md:space-y-32 md:px-8 md:py-32">
+          {FEATURES.map((f, i) => (
+            <div key={f.title} className={cn(
+                "grid items-center gap-10 lg:gap-16",
+                i % 2 === 1 ? "lg:grid-cols-[1.5fr_1fr]" : "lg:grid-cols-[1fr_1.5fr]"
+              )}>
+              <div className={cn(i % 2 === 1 && "lg:order-2")}>
+                <h2 className="tight-display text-3xl font-light md:text-4xl">{f.title}</h2>
+                <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">{f.body}</p>
               </div>
-              <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
-                {col.l.map((x) => (
-                  <li key={x} style={{ fontSize: 13.5, color: "#c2bdcc" }}>{x}</li>
-                ))}
-              </ul>
+              {f.phone ? (
+                <div
+                  className="flex h-[440px] justify-center overflow-hidden rounded-xl border border-border bg-card px-6 pt-10 md:h-[520px]"
+                  style={{ background: "var(--gradient-hero), var(--card)" }}
+                >
+                  <Image
+                    src={f.image}
+                    alt={f.alt}
+                    width={780}
+                    height={1688}
+                    sizes="320px"
+                    className="h-auto w-[300px] self-start rounded-t-[28px] border border-input"
+                  />
+                </div>
+              ) : (
+                <Image
+                  src={f.image}
+                  alt={f.alt}
+                  width={1100}
+                  height={720}
+                  sizes="(min-width: 1024px) 640px, 100vw"
+                  className="h-auto w-full rounded-xl border border-input"
+                />
+              )}
             </div>
           ))}
-        </div>
-        <div
-          style={{
-            maxWidth: 1240,
-            margin: "0 auto",
-            padding: "16px 28px 32px",
-            borderTop: "1px solid rgba(217,207,237,0.05)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            fontSize: 12,
-            color: "#7a7585",
-            fontFamily: "var(--font-mono)",
-            letterSpacing: "0.04em",
-          }}
-        >
-          <span>© 2026 IRONIQ INC. — ALL RIGHTS RESERVED.</span>
+        </section>
+
+        <section id="built" className="scroll-mt-16 border-y border-border bg-card/50">
+          <div className="mx-auto max-w-6xl px-4 py-20 md:px-8 md:py-24">
+            <h2 className="tight-display text-3xl font-light md:text-4xl">How it&apos;s built</h2>
+            <p className="mt-4 max-w-xl leading-relaxed text-muted-foreground">
+              IronIQ is a personal project, designed and built end to end. The code is public.
+            </p>
+            <div className="mt-12 grid gap-10 md:grid-cols-3">
+              {BUILD.map((b) => (
+                <div key={b.title} className="border-t border-input pt-5">
+                  <h3 className="font-medium">{b.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{b.body}</p>
+                </div>
+              ))}
+            </div>
+            <ul aria-label="Tech stack" className="mt-12 flex flex-wrap gap-2">
+              {STACK.map((s) => (
+                <li key={s} className="rounded-full border border-border bg-background px-3 py-1.5 text-xs text-muted-foreground">
+                  {s}
+                </li>
+              ))}
+            </ul>
+            <a href={REPO} className="mt-8 inline-flex items-center gap-1.5 text-sm text-primary-tint hover:underline">
+              Read the source on GitHub <ArrowRight className="size-4" aria-hidden />
+            </a>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 py-24 text-center md:px-8 md:py-32">
+          <h2 className="tight-hero mx-auto max-w-2xl text-4xl font-light md:text-5xl">Take it for a set.</h2>
+          <p className="mt-4 text-muted-foreground">You get your own copy of the demo, so change anything you like.</p>
+          <div className="mt-8 flex justify-center">
+            <TryDemoButton size="lg" />
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-border">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-muted-foreground md:px-8">
+          <Logo />
+          <p>A personal project. Not medical advice.</p>
+          <a href={REPO} className="hover:text-foreground">GitHub</a>
         </div>
       </footer>
     </div>

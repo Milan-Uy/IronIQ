@@ -1,14 +1,13 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { MoreHorizontal, Pencil, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { ArrowDown, ArrowUp, Pencil, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { deleteExerciseAction, updateExerciseAction } from "@/app/(app)/program/actions";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  updateExerciseAction,
-  deleteExerciseAction,
-} from "@/app/(app)/program/actions";
-import { toast } from "sonner";
+import { Label } from "@/components/ui/label";
 import type { Database } from "@/types/database";
 
 type Exercise = Database["public"]["Tables"]["workout_exercises"]["Row"];
@@ -19,149 +18,111 @@ export function ExerciseRow({
   dayId,
   isFirst,
   isLast,
-  onMoveUp,
-  onMoveDown,
+  onMove,
 }: {
   exercise: Exercise;
   programId: string;
   dayId: string;
   isFirst: boolean;
   isLast: boolean;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
+  onMove: (by: -1 | 1) => void;
 }) {
   const [isPending, startTransition] = useTransition();
   const [editing, setEditing] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [sets, setSets] = useState(String(exercise.target_sets));
-  const [reps, setReps] = useState(exercise.target_reps);
-  const [rest, setRest] = useState(String(exercise.rest_seconds ?? 90));
+  const [confirming, setConfirming] = useState(false);
+  const name = exercise.exercise_name;
 
-  function handleSave() {
+  function handleSave(form: FormData) {
     startTransition(async () => {
       const result = await updateExerciseAction(exercise.id, programId, dayId, {
-        target_sets: parseInt(sets, 10),
-        target_reps: reps,
-        rest_seconds: parseInt(rest, 10),
+        target_sets: Number(form.get("sets")),
+        target_reps: String(form.get("reps")).trim(),
+        rest_seconds: Number(form.get("rest")),
       });
-      if (result?.error) {
-        toast.error(result.error);
-      } else {
-        setEditing(false);
-        toast.success("Exercise updated");
-      }
+      if (result?.error) toast.error("Check the numbers: 1–20 sets, and up to 600 seconds of rest");
+      else setEditing(false);
     });
   }
 
   function handleDelete() {
     startTransition(async () => {
       const result = await deleteExerciseAction(exercise.id, programId, dayId);
-      if (result?.error) {
-        toast.error(result.error);
-      } else {
-        toast.success("Exercise removed");
-      }
+      if (result?.error) toast.error(result.error);
+      else toast.success(`Removed ${name}`);
     });
   }
 
   if (editing) {
+    const fields = [
+      { key: "sets", label: "Sets", value: exercise.target_sets, type: "number", min: 1, max: 20 },
+      { key: "reps", label: "Reps", value: exercise.target_reps, type: "text", maxLength: 20 },
+      { key: "rest", label: "Rest (s)", value: exercise.rest_seconds ?? 90, type: "number", min: 0, max: 600 },
+    ];
     return (
-      <div className="space-y-3 rounded-lg border border-primary/40 bg-card p-4 shadow-[var(--shadow-stripe-elevated)]">
-        <div className="tight-display text-[15px] font-[500] text-foreground">
-          {exercise.exercise_name}
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          <div>
-            <label className="text-[11px] text-muted-foreground">Sets</label>
-            <Input
-              value={sets}
-              onChange={(e) => setSets(e.target.value)}
-              className="h-8 text-sm"
-            />
+      <li className="p-4 md:px-5">
+        <form
+          onSubmit={(e) => {
+            // Not `action`: React would reset the fields when a save fails.
+            e.preventDefault();
+            handleSave(new FormData(e.currentTarget));
+          }}
+        >
+          <div className="mb-3 text-sm font-medium">{name}</div>
+          <div className="grid grid-cols-3 gap-3">
+            {fields.map(({ key, label, value, ...input }) => (
+              <div key={key} className="space-y-1.5">
+                <Label htmlFor={`${exercise.id}-${key}`} className="text-xs text-muted-foreground">
+                  {label}
+                </Label>
+                <Input id={`${exercise.id}-${key}`} name={key} defaultValue={value} required className="h-9" {...input} />
+              </div>
+            ))}
           </div>
-          <div>
-            <label className="text-[11px] text-muted-foreground">Reps</label>
-            <Input
-              value={reps}
-              onChange={(e) => setReps(e.target.value)}
-              className="h-8 text-sm"
-            />
+          <div className="mt-3 flex gap-2">
+            <Button type="submit" size="sm" disabled={isPending}>
+              {isPending ? "Saving…" : "Save"}
+            </Button>
+            <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
+              Cancel
+            </Button>
           </div>
-          <div>
-            <label className="text-[11px] text-muted-foreground">Rest (s)</label>
-            <Input
-              value={rest}
-              onChange={(e) => setRest(e.target.value)}
-              className="h-8 text-sm"
-            />
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <Button size="sm" onClick={handleSave} disabled={isPending} className="flex-1">
-            {isPending ? "Saving..." : "Save"}
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setEditing(false)} className="flex-1">
-            Cancel
-          </Button>
-        </div>
-      </div>
+        </form>
+      </li>
     );
   }
 
   return (
-    <div className="flex items-center justify-between rounded-lg border border-border/60 bg-card p-4 shadow-[var(--shadow-stripe-standard)] transition-colors hover:border-border">
+    <li className="flex items-center justify-between gap-3 py-3 pr-2 pl-4 md:pl-5">
       <div className="min-w-0">
-        <div className="tight-display truncate text-[15px] font-[500] text-foreground">
-          {exercise.exercise_name}
-        </div>
-        <div className="mt-1 text-[12px] text-muted-foreground">
-          <span className="tnum">{exercise.target_sets}</span>
-          <span className="mx-1 opacity-60">×</span>
-          <span className="tnum">{exercise.target_reps}</span>
-          {exercise.rest_seconds ? (
-            <>
-              <span className="mx-1.5 opacity-40">·</span>
-              <span className="tnum">{exercise.rest_seconds}s</span> rest
-            </>
-          ) : null}
+        <div className="text-sm font-medium">{name}</div>
+        <div className="tnum mt-0.5 text-xs text-muted-foreground">
+          {exercise.target_sets} × {exercise.target_reps}
+          {exercise.rest_seconds ? ` · ${exercise.rest_seconds}s rest` : ""}
+          {exercise.notes ? ` · ${exercise.notes}` : ""}
         </div>
       </div>
-      <div className="flex items-center gap-1">
-        {!isFirst && (
-          <button onClick={onMoveUp} className="p-1 text-muted-foreground hover:text-foreground">
-            <ArrowUp className="h-3.5 w-3.5" />
-          </button>
-        )}
-        {!isLast && (
-          <button onClick={onMoveDown} className="p-1 text-muted-foreground hover:text-foreground">
-            <ArrowDown className="h-3.5 w-3.5" />
-          </button>
-        )}
-        <div className="relative">
-          <button
-            onClick={() => setMenuOpen(!menuOpen)}
-            className="p-1 text-muted-foreground hover:text-foreground"
-          >
-            <MoreHorizontal className="h-4 w-4" />
-          </button>
-          {menuOpen && (
-            <div className="absolute right-0 top-8 z-10 w-32 rounded-md border border-border bg-popover p-1 shadow-lg">
-              <button
-                onClick={() => { setEditing(true); setMenuOpen(false); }}
-                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm hover:bg-accent"
-              >
-                <Pencil className="h-3.5 w-3.5" /> Edit
-              </button>
-              <button
-                onClick={() => { handleDelete(); setMenuOpen(false); }}
-                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-sm text-destructive hover:bg-accent"
-              >
-                <Trash2 className="h-3.5 w-3.5" /> Delete
-              </button>
-            </div>
-          )}
-        </div>
+      <div className="flex shrink-0 text-muted-foreground">
+        <Button variant="ghost" size="icon-sm" aria-label={`Move ${name} up`} disabled={isFirst || isPending} onClick={() => onMove(-1)}>
+          <ArrowUp aria-hidden />
+        </Button>
+        <Button variant="ghost" size="icon-sm" aria-label={`Move ${name} down`} disabled={isLast || isPending} onClick={() => onMove(1)}>
+          <ArrowDown aria-hidden />
+        </Button>
+        <Button variant="ghost" size="icon-sm" aria-label={`Edit ${name}`} onClick={() => setEditing(true)}>
+          <Pencil aria-hidden />
+        </Button>
+        <Button variant="ghost" size="icon-sm" className="hover:text-destructive" aria-label={`Remove ${name}`} onClick={() => setConfirming(true)}>
+          <Trash2 aria-hidden />
+        </Button>
       </div>
-    </div>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`Remove ${name}?`}
+        description="It leaves this training day. Sets you've already logged stay in your history."
+        confirmLabel="Remove"
+        onConfirm={handleDelete}
+      />
+    </li>
   );
 }

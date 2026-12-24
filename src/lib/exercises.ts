@@ -158,3 +158,30 @@ export function searchExercises(
 export function getExerciseById(id: string): Exercise | undefined {
   return EXERCISES.find((exercise) => exercise.id === id);
 }
+
+const BY_NAME = new Map(EXERCISES.map((e) => [e.name.toLowerCase(), e]));
+
+// Checked in order: "leg curl" must hit hamstrings before "curl" hits biceps, and so on.
+const MUSCLE_RULES: [RegExp, MuscleGroup][] = [
+  [/calf|calves/, "calves"],
+  [/leg curl|romanian|\brdl\b|hamstring|good morning|nordic|stiff/, "hamstrings"],
+  [/hip thrust|glute|abduction|pull-?through|sumo/, "glutes"],
+  [/squat|lunge|leg press|leg extension|quad|step-?up/, "quads"],
+  [/tricep|pushdown|skull|close.?grip/, "triceps"],
+  [/face pull|\brow\b|\brows\b|pull-?up|chin-?up|pulldown|pullover|deadlift|rack pull/, "back"],
+  [/bicep|curl/, "biceps"],
+  [/lateral|front raise|overhead press|shoulder|delt|military|arnold/, "shoulders"],
+  [/bench|chest|fly|pec|push-?up|incline|decline|\bdips?\b/, "chest"],
+  [/plank|crunch|\babs?\b|leg raise|twist|core|sit-?up|pallof|dead bug/, "core"],
+];
+
+/**
+ * Muscle group for any exercise name. Templates, the AI coach and users all write names
+ * the static list doesn't contain ("Barbell Deadlift"), so fall back to keywords.
+ */
+export function resolveMuscleGroup(name: string): MuscleGroup | null {
+  const key = name.trim().toLowerCase();
+  const exact = BY_NAME.get(key);
+  if (exact) return exact.muscleGroup;
+  return MUSCLE_RULES.find(([pattern]) => pattern.test(key))?.[1] ?? null;
+}
