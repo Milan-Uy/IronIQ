@@ -1,72 +1,67 @@
-import Link from "next/link";
+import type { Metadata } from "next";
 import { Dumbbell } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
-import { getActiveProgram } from "@/lib/supabase/programs";
-import { getActiveSession } from "@/lib/supabase/sessions";
-import { DayPicker } from "@/components/workout/day-picker";
+import { EmptyState } from "@/components/empty-state";
+import { Page, PageHeader } from "@/components/page";
+import { LinkButton } from "@/components/ui/link-button";
 import { ActiveSessionBanner } from "@/components/workout/active-session-banner";
+import { DayPicker } from "@/components/workout/day-picker";
+import { getTrainingHistory } from "@/lib/supabase/insights";
+import { getActiveProgram } from "@/lib/supabase/programs";
+import { getUser } from "@/lib/supabase/server";
+import { getActiveSession } from "@/lib/supabase/sessions";
+import { pickNextDay } from "@/lib/training";
+
+export const metadata: Metadata = { title: "Train" };
 
 export default async function TrackPage() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) return null;
 
-  const [activeSession, activeProgram] = await Promise.all([
+  const [activeSession, program, history] = await Promise.all([
     getActiveSession(user.id),
     getActiveProgram(user.id),
+    getTrainingHistory(user.id),
   ]);
+  const days = program?.workout_days ?? [];
+  const trainable = days.filter((d) => d.workout_exercises.length > 0);
+  const next = pickNextDay(trainable, history.at(-1)?.day_id);
 
-  // In-progress session — show resume banner
-  if (activeSession) {
-    const { data: day } = await supabase
-      .from("workout_days")
-      .select("name")
-      .eq("id", activeSession.day_id)
-      .single();
-
-    return (
-      <div className="track-surface px-4 pt-6">
-        <h1 className="mb-4 text-xl font-semibold">Track</h1>
+  return (
+    <Page>
+      <PageHeader
+        title="Train"
+        description={
+          activeSession
+            ? "Finish or discard the open workout before starting another"
+            : program
+              ? `Pick a day from ${program.name}`
+              : "Log your sets as you go"
+        }
+      />
+      {activeSession ? (
         <ActiveSessionBanner
           sessionId={activeSession.id}
-          dayName={day?.name ?? "Workout"}
+          dayName={days.find((d) => d.id === activeSession.day_id)?.name ?? "Workout"}
           startedAt={activeSession.started_at}
+          setCount={activeSession.session_sets.length}
         />
-      </div>
-    );
-  }
-
-  // No active program — empty state
-  if (!activeProgram) {
-    return (
-      <div className="track-surface flex h-[calc(100vh-5rem)] flex-col items-center justify-center gap-4 px-6 text-center">
-        <div className="rounded-full bg-muted p-4">
-          <Dumbbell className="h-8 w-8 text-muted-foreground" />
-        </div>
-        <div>
-          <h1 className="text-xl font-semibold">No Active Program</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Create or activate a program to start tracking workouts.
-          </p>
-        </div>
-        <Link
-          href="/program"
-          className="mt-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-        >
-          Go to Programs
-        </Link>
-      </div>
-    );
-  }
-
-  // Active program — show day picker
-  return (
-    <div className="track-surface px-4 pt-6">
-      <h1 className="mb-1 text-xl font-semibold">Track</h1>
-      <p className="mb-4 text-sm text-muted-foreground">
-        {activeProgram.name} — pick a day to start
-      </p>
-      <DayPicker days={activeProgram.workout_days} />
-    </div>
+      ) : !program ? (
+        <EmptyState
+          icon={Dumbbell}
+          title="No active program"
+          description="Workouts come from your active program. Pick a template and you can train in a minute."
+          action={<LinkButton href="/program">Choose a program</LinkButton>}
+        />
+      ) : trainable.length === 0 ? (
+        <EmptyState
+          icon={Dumbbell}
+          title={`${program.name} has no exercises yet`}
+          description="Add a training day with at least one exercise, then come back to start it."
+          action={<LinkButton href={`/program/${program.id}`}>Set up the program</LinkButton>}
+        />
+      ) : (
+        <DayPicker days={trainable} nextDayId={next?.id} />
+      )}
+    </Page>
   );
 }

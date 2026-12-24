@@ -1,7 +1,5 @@
 import { createClient } from "./server";
-import type { Database } from "@/types/database";
-
-type ChatMessage = Database["public"]["Tables"]["chat_messages"]["Row"];
+import type { Json } from "@/types/database";
 
 export interface StoredMessage {
   id: string;
@@ -11,6 +9,7 @@ export interface StoredMessage {
   created_at: string;
 }
 
+/** The latest messages, oldest first. */
 export async function getChatHistory(
   userId: string,
   limit = 50
@@ -20,11 +19,11 @@ export async function getChatHistory(
     .from("chat_messages")
     .select("id, role, content, structured_data, created_at")
     .eq("user_id", userId)
-    .order("created_at", { ascending: true })
+    .order("created_at", { ascending: false })
     .limit(limit);
 
   if (error) throw error;
-  return (data ?? []) as unknown as StoredMessage[];
+  return ((data ?? []) as unknown as StoredMessage[]).reverse();
 }
 
 export async function saveChatMessage(
@@ -38,7 +37,7 @@ export async function saveChatMessage(
     user_id: userId,
     role,
     content,
-    structured_data: (structuredData ?? null) as import("@/types/database").Database["public"]["Tables"]["chat_messages"]["Row"]["structured_data"],
+    structured_data: (structuredData ?? null) as Json,
   });
   if (error) throw error;
 }

@@ -1,8 +1,9 @@
 import { tool } from "ai";
 import { z } from "zod";
-import { EXERCISES } from "@/lib/exercises";
+import { EXERCISES, resolveMuscleGroup } from "@/lib/exercises";
 import {
   createProgram,
+  deleteProgram,
   createDay,
   addExercise,
   updateExercise,
@@ -20,8 +21,8 @@ export function buildTools(userId: string) {
       inputSchema: z.object({
         name: z.string().describe("The program name, e.g. 'My PPL Program'"),
         splitType: z
-          .enum(["ppl", "upper_lower", "full_body", "custom"])
-          .describe("The training split type"),
+          .enum(["ppl", "upper_lower", "full_body"])
+          .describe("The closest training split type"),
         daysPerWeek: z.number().int().min(1).max(7).describe("How many days per week"),
         days: z.array(
           z.object({
@@ -42,8 +43,9 @@ export function buildTools(userId: string) {
       }),
       execute: async (input) => {
         const { name, splitType, daysPerWeek, days } = input;
+        let programId: string | undefined;
         try {
-          const programId = await createProgram(userId, name, splitType, daysPerWeek);
+          programId = await createProgram(userId, name, splitType, daysPerWeek);
           for (const day of days) {
             const dayId = await createDay(programId, day.name, day.targetMuscles);
             for (const ex of day.exercises) {
@@ -57,6 +59,8 @@ export function buildTools(userId: string) {
             message: `Created "${name}" with ${days.length} training days and set it as your active program.`,
           };
         } catch (e) {
+          // Don't leave a half-built program behind.
+          if (programId) await deleteProgram(programId).catch(() => {});
           return { success: false, error: String(e) };
         }
       },
@@ -67,7 +71,8 @@ export function buildTools(userId: string) {
         "Modify an exercise in the user's program. Use when the user asks to change sets, reps, rest time, or the exercise name.",
       needsApproval: true,
       inputSchema: z.object({
-        exerciseId: z.string().describe("The UUID of the exercise to modify"),
+        exerciseId: z.string().describe("The exerciseId of the exercise to modify, from the user's program"),
+        exerciseName: z.string().optional().describe("The exercise's current name, shown to the user when they approve"),
         fields: z.object({
           exercise_name: z.string().optional().describe("New exercise name"),
           target_sets: z.number().int().optional().describe("New number of sets"),
@@ -123,10 +128,10 @@ export function buildTools(userId: string) {
       }),
       execute: async (input) => {
         const { exerciseName, reason } = input;
-        const target = EXERCISES.find(
-          (e) => e.name.toLowerCase() === exerciseName.toLowerCase()
-        );
-        if (!target) {
+        const name = exerciseName.toLowerCase();
+        const exact = EXERCISES.find((e) => e.name.toLowerCase() === name);
+        const muscleGroup = resolveMuscleGroup(exerciseName);
+        if (!muscleGroup) {
           return {
             alternatives: [],
             message: `Could not find "${exerciseName}" in the exercise database. Providing general advice instead.`,
@@ -135,14 +140,14 @@ export function buildTools(userId: string) {
 
         const alternatives = EXERCISES.filter(
           (e) =>
-            e.muscleGroup === target.muscleGroup &&
-            e.name !== target.name &&
-            (reason?.includes("equipment") ? e.equipment !== target.equipment : true)
+            e.muscleGroup === muscleGroup &&
+            e.name.toLowerCase() !== name &&
+            (exact && reason?.includes("equipment") ? e.equipment !== exact.equipment : true)
         ).slice(0, 3);
 
         return {
-          originalExercise: target.name,
-          muscleGroup: target.muscleGroup,
+          originalExercise: exact?.name ?? exerciseName,
+          muscleGroup,
           reason: reason ?? "preference",
           alternatives: alternatives.map((e) => ({
             name: e.name,

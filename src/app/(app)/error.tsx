@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect } from "react";
+import { TriangleAlert } from "lucide-react";
+import { EmptyState } from "@/components/empty-state";
+import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
+import { LinkButton } from "@/components/ui/link-button";
 
 export default function AppError({
   error,
@@ -21,12 +25,22 @@ export default function AppError({
   }, [error]);
 
   return (
-    <div className="flex h-[calc(100vh-5rem)] flex-col items-center justify-center gap-4 p-6 pb-20 text-center">
-      <h1 className="text-lg font-medium">This page hit an issue.</h1>
-      <p className="text-sm text-muted-foreground">
-        {error.digest ? `Reference: ${error.digest}` : "Please try again."}
-      </p>
-      <Button onClick={reset}>Retry</Button>
-    </div>
+    <Page>
+      <EmptyState
+        icon={TriangleAlert}
+        title="This page didn't load"
+        description={
+          error.digest
+            ? `Your data is safe. If it keeps happening, quote reference ${error.digest}.`
+            : "Your data is safe. Try loading it again."
+        }
+        action={
+          <>
+            <Button onClick={reset}>Try again</Button>
+            <LinkButton href="/dashboard" variant="outline">Back to dashboard</LinkButton>
+          </>
+        }
+      />
+    </Page>
   );
 }

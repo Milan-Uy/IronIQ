@@ -1,176 +1,127 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ExerciseRow } from "@/components/workout/exercise-row";
-import { ExercisePicker } from "@/components/workout/exercise-picker";
-import { MuscleGroupBadge } from "@/components/workout/muscle-group-badge";
-import {
-  updateDay,
-  addExerciseAction,
-  reorderExercisesAction,
-} from "@/app/(app)/program/actions";
+import { useOptimistic, useState, useTransition } from "react";
+import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import {
+  addExerciseAction,
+  deleteDay,
+  reorderExercisesAction,
+  updateDay,
+} from "@/app/(app)/program/actions";
+import { ConfirmDialog } from "@/components/confirm-dialog";
+import { EditableTitle } from "@/components/editable-title";
+import { Page, PageHeader } from "@/components/page";
+import { Button } from "@/components/ui/button";
+import { ExercisePicker } from "@/components/workout/exercise-picker";
+import { ExerciseRow } from "@/components/workout/exercise-row";
+import { MuscleGroupBadge } from "@/components/workout/muscle-group-badge";
+import { StartWorkoutButton } from "@/components/workout/start-workout-button";
 import type { ProgramWithDays } from "@/lib/supabase/programs";
-import type { Database } from "@/types/database";
-
-type Day = Database["public"]["Tables"]["workout_days"]["Row"] & {
-  workout_exercises: Database["public"]["Tables"]["workout_exercises"]["Row"][];
-};
 
 export function DayDetailClient({
   program,
   day,
 }: {
   program: ProgramWithDays;
-  day: Day;
+  day: ProgramWithDays["workout_days"][number];
 }) {
   const [isPending, startTransition] = useTransition();
-  const [editingName, setEditingName] = useState(false);
-  const [name, setName] = useState(day.name);
+  const [confirming, setConfirming] = useState(false);
+  // Reverts to the server order by itself if a reorder fails.
+  const [exercises, setExercises] = useOptimistic(day.workout_exercises);
 
-  function handleSaveName() {
-    if (!name.trim() || name === day.name) {
-      setEditingName(false);
-      setName(day.name);
-      return;
-    }
+  function handleAddExercise(name: string) {
     startTransition(async () => {
-      const result = await updateDay(day.id, program.id, { name: name.trim() });
-      if (result?.error) {
-        toast.error(result.error);
-        setName(day.name);
-      } else {
-        toast.success("Day renamed");
-      }
-      setEditingName(false);
+      const result = await addExerciseAction(day.id, program.id, name, 3, "8-12", 90);
+      if (result?.error) toast.error(result.error);
+      else toast.success(`Added ${name}`);
     });
   }
 
-  function handleAddExercise(exerciseName: string) {
+  function handleMove(index: number, by: -1 | 1) {
+    const order = [...exercises];
+    [order[index], order[index + by]] = [order[index + by], order[index]];
     startTransition(async () => {
-      const result = await addExerciseAction(day.id, program.id, exerciseName, 3, "8-12", 90);
-      if (result?.error) {
-        toast.error(result.error);
-      } else {
-        toast.success("Exercise added");
-      }
-    });
-  }
-
-  function handleMoveUp(index: number) {
-    const exercises = day.workout_exercises;
-    if (index === 0) return;
-    const newOrder = [...exercises];
-    [newOrder[index - 1], newOrder[index]] = [newOrder[index], newOrder[index - 1]];
-    startTransition(async () => {
-      const result = await reorderExercisesAction(day.id, program.id, newOrder.map((e) => e.id));
+      setExercises(order);
+      const result = await reorderExercisesAction(day.id, program.id, order.map((e) => e.id));
       if (result?.error) toast.error(result.error);
     });
   }
 
-  function handleMoveDown(index: number) {
-    const exercises = day.workout_exercises;
-    if (index === exercises.length - 1) return;
-    const newOrder = [...exercises];
-    [newOrder[index], newOrder[index + 1]] = [newOrder[index + 1], newOrder[index]];
+  function handleDelete() {
     startTransition(async () => {
-      const result = await reorderExercisesAction(day.id, program.id, newOrder.map((e) => e.id));
+      const result = await deleteDay(day.id, program.id);
       if (result?.error) toast.error(result.error);
     });
   }
-
-  const targetMuscles: string[] = Array.isArray(day.target_muscles) ? day.target_muscles : [];
 
   return (
-    <div className="pb-20">
-      {/* Header */}
-      <div className="px-4 pb-2 pt-6">
-        <div className="mx-auto max-w-lg">
-          <Link
-            href={`/program/${program.id}`}
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" /> {program.name}
-          </Link>
-          {editingName ? (
-            <Input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onBlur={handleSaveName}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleSaveName();
-                if (e.key === "Escape") {
-                  setName(day.name);
-                  setEditingName(false);
-                }
-              }}
-              className="tight-display mt-2 h-auto rounded-none border-0 border-b border-primary px-0 py-0 text-2xl font-[400] focus-visible:ring-0"
-              autoFocus
-            />
-          ) : (
-            <h1
-              className="tight-display mt-2 cursor-pointer text-2xl font-[400] text-foreground transition-colors hover:text-primary"
-              onClick={() => setEditingName(true)}
-            >
-              {name}
-            </h1>
-          )}
-          {targetMuscles.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {targetMuscles.map((muscle) => (
-                <MuscleGroupBadge key={muscle} muscle={muscle} />
+    <Page className="max-w-3xl">
+      <PageHeader
+        back={{ href: `/program/${program.id}`, label: program.name }}
+        title={
+          <EditableTitle
+            value={day.name}
+            label="Rename day"
+            onSave={(name) => updateDay(day.id, program.id, { name })}
+          />
+        }
+        description={
+          day.target_muscles.length > 0 && (
+            <span className="flex flex-wrap gap-1.5">
+              {day.target_muscles.map((m) => (
+                <MuscleGroupBadge key={m} muscle={m} />
               ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <div className="mx-auto max-w-lg px-4 py-4">
-        {/* Section label */}
-        <div className="mb-3 flex items-center justify-between">
-          <span className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground">
-            Exercises
-          </span>
-          {day.workout_exercises.length > 0 && (
-            <span className="tnum text-[11px] text-muted-foreground">
-              {day.workout_exercises.length} total
             </span>
-          )}
-        </div>
+          )
+        }
+        actions={
+          <>
+            {program.is_active && exercises.length > 0 && <StartWorkoutButton dayId={day.id} label="Start" />}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-muted-foreground hover:text-destructive"
+              aria-label="Delete day"
+              onClick={() => setConfirming(true)}
+              disabled={isPending}
+            >
+              <Trash2 aria-hidden />
+            </Button>
+          </>
+        }
+      />
 
-        {/* Exercise List */}
-        <div className="mb-4 space-y-2.5">
-          {day.workout_exercises.map((exercise, index) => (
+      {exercises.length > 0 ? (
+        <ol className="mb-4 divide-y divide-border rounded-xl border border-border bg-card">
+          {exercises.map((exercise, index) => (
             <ExerciseRow
               key={exercise.id}
               exercise={exercise}
               programId={program.id}
               dayId={day.id}
               isFirst={index === 0}
-              isLast={index === day.workout_exercises.length - 1}
-              onMoveUp={() => handleMoveUp(index)}
-              onMoveDown={() => handleMoveDown(index)}
+              isLast={index === exercises.length - 1}
+              onMove={(by) => handleMove(index, by)}
             />
           ))}
-          {day.workout_exercises.length === 0 && (
-            <div
-              className="rounded-lg border border-border/60 p-6 text-center shadow-[var(--shadow-stripe-standard)]"
-              style={{ background: "var(--gradient-accent), var(--card)" }}
-            >
-              <p className="text-sm text-muted-foreground">
-                No exercises yet. Add your first below.
-              </p>
-            </div>
-          )}
-        </div>
+        </ol>
+      ) : (
+        <p className="mb-4 text-sm text-muted-foreground">
+          No exercises yet. Add the first one and set its sets, reps and rest.
+        </p>
+      )}
+      <ExercisePicker onSelect={handleAddExercise} label="Add exercise" />
 
-        {/* Add Exercise */}
-        <ExercisePicker onSelect={handleAddExercise} />
-      </div>
-    </div>
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`Delete ${day.name}?`}
+        description="This also deletes its exercises and every workout you logged for this day. You can't undo this."
+        confirmLabel="Delete day"
+        onConfirm={handleDelete}
+      />
+    </Page>
   );
 }

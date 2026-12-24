@@ -1,58 +1,49 @@
-"use client";
-
-import { useTransition } from "react";
-import { Play } from "lucide-react";
+import { Panel } from "@/components/page";
+import { formatDuration, plural } from "@/lib/format";
+import type { ProgramWithDays } from "@/lib/supabase/programs";
+import { estimateMinutes } from "@/lib/training";
 import { MuscleGroupBadge } from "./muscle-group-badge";
-import { startSession } from "@/app/(app)/track/actions";
-import { toast } from "sonner";
-import type { Database } from "@/types/database";
-
-type Day = Database["public"]["Tables"]["workout_days"]["Row"];
-type Exercise = Database["public"]["Tables"]["workout_exercises"]["Row"];
+import { StartWorkoutButton } from "./start-workout-button";
 
 export function DayPicker({
   days,
+  nextDayId,
 }: {
-  days: (Day & { workout_exercises: Exercise[] })[];
+  days: ProgramWithDays["workout_days"];
+  nextDayId?: string;
 }) {
-  const [isPending, startTransition] = useTransition();
-
-  function handleStart(dayId: string) {
-    startTransition(async () => {
-      const result = await startSession(dayId);
-      if (result?.error) {
-        toast.error(result.error);
-      }
-    });
-  }
-
   return (
-    <div className="space-y-3">
-      {days.map((day) => (
-        <button
-          key={day.id}
-          onClick={() => handleStart(day.id)}
-          disabled={isPending}
-          className="w-full rounded-lg border border-border p-4 text-left transition-opacity duration-150 hover:opacity-85 disabled:opacity-50"
-        >
-          <div className="flex items-center justify-between">
-            <div>
-              <div className="font-semibold">
-                Day {day.day_order} — {day.name}
-              </div>
-              <div className="mt-1 text-xs text-muted-foreground">
-                {day.workout_exercises.length} exercises
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1">
-                {day.target_muscles.map((m) => (
-                  <MuscleGroupBadge key={m} muscle={m} />
-                ))}
-              </div>
+    <div className="grid gap-4 md:grid-cols-2">
+      {days.map((day) => {
+        const isNext = day.id === nextDayId;
+        return (
+          <Panel
+            key={day.id}
+            className={isNext ? "flex flex-col border-primary/50" : "flex flex-col"}
+            style={isNext ? { background: "var(--gradient-accent), var(--card)" } : undefined}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="tight-display text-lg font-normal">{day.name}</h2>
+              {isNext && <span className="text-xs font-medium text-primary-tint">Up next</span>}
             </div>
-            <Play className="h-5 w-5 text-[var(--sh-lavender)]" />
-          </div>
-        </button>
-      ))}
+            <p className="mt-1 text-sm text-muted-foreground">
+              {plural(day.workout_exercises.length, "exercise")} · about{" "}
+              {formatDuration(estimateMinutes(day.workout_exercises))}
+            </p>
+            <div className="mt-3 mb-5 flex flex-wrap gap-1.5">
+              {day.target_muscles.map((m) => (
+                <MuscleGroupBadge key={m} muscle={m} />
+              ))}
+            </div>
+            <StartWorkoutButton
+              dayId={day.id}
+              variant={isNext ? "default" : "secondary"}
+              className="mt-auto w-full"
+              aria-label={`Start workout: ${day.name}`}
+            />
+          </Panel>
+        );
+      })}
     </div>
   );
 }

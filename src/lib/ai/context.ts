@@ -1,6 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
 import { getActiveProgram } from "@/lib/supabase/programs";
-import { getCompletedSessions } from "@/lib/supabase/insights";
+import {
+  getCompletedSessions,
+  getPersonalRecords,
+  getSessionDetail,
+  getVolumeByWeek,
+} from "@/lib/supabase/insights";
+import { latestRecordPerLift } from "@/lib/training";
 import type { UserContext } from "./types";
 import type { Database } from "@/types/database";
 
@@ -9,11 +15,18 @@ type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export async function buildUserContext(userId: string): Promise<UserContext> {
   const supabase = await createClient();
 
-  const [profileResult, activeProgram, recentSessions] = await Promise.all([
+  const [profileResult, activeProgram, recentSessions, weeklyVolume, records] = await Promise.all([
     supabase.from("profiles").select("*").eq("id", userId).single(),
     getActiveProgram(userId).catch(() => null),
     getCompletedSessions(userId, 5, 0).catch(() => []),
+    getVolumeByWeek(userId, 6).catch(() => []),
+    getPersonalRecords(userId).catch(() => []),
   ]);
+  const last = recentSessions[0] ? await getSessionDetail(recentSessions[0].id).catch(() => null) : null;
+  const lastSets = new Map<string, string[]>();
+  for (const s of last?.sets ?? []) {
+    lastSets.set(s.exercise_name, [...(lastSets.get(s.exercise_name) ?? []), `${s.weight}x${s.reps}${s.rpe ? ` @${s.rpe}` : ""}`]);
+  }
 
   const profile = profileResult.data as Profile | null;
 
@@ -51,5 +64,11 @@ export async function buildUserContext(userId: string): Promise<UserContext> {
       setCount: s.set_count,
       totalVolume: s.total_volume,
     })),
+    weeklyVolume,
+    records: latestRecordPerLift(records).slice(0, 8),
+    lastSession: last && {
+      dayName: last.day_name,
+      exercises: Array.from(lastSets, ([name, sets]) => ({ name, sets: sets.join(", ") })),
+    },
   };
 }

@@ -1,22 +1,15 @@
-"use client";
-
 export function TypingIndicator() {
   return (
-    <div className="flex justify-start px-4 py-1.5">
-      <div className="flex items-center gap-1 rounded-lg border border-border/60 bg-card px-4 py-3 shadow-[var(--shadow-stripe-standard)]">
+    <div className="flex items-center gap-1.5 py-2" role="status">
+      <span className="sr-only">The coach is thinking</span>
+      {[0, 150, 300].map((delay) => (
         <span
-          className="h-2 w-2 rounded-full bg-primary/70 animate-bounce"
-          style={{ animationDelay: "0ms" }}
+          key={delay}
+          aria-hidden
+          className="size-1.5 rounded-full bg-primary-tint"
+          style={{ animation: "ironiq-pulse-dot 1.2s ease-in-out infinite", animationDelay: `${delay}ms` }}
         />
-        <span
-          className="h-2 w-2 rounded-full bg-primary/70 animate-bounce"
-          style={{ animationDelay: "150ms" }}
-        />
-        <span
-          className="h-2 w-2 rounded-full bg-primary/70 animate-bounce"
-          style={{ animationDelay: "300ms" }}
-        />
-      </div>
+      ))}
     </div>
   );
 }

@@ -15,13 +15,15 @@ async function getCurrentUserId(): Promise<string> {
 
 export async function startSession(dayId: string) {
   const userId = await getCurrentUserId();
+  let sessionId: string;
   try {
-    const sessionId = await sessions.createSession(userId, dayId);
-    redirect(`/track/session/${sessionId}`);
-  } catch (e) {
-    if ((e as Error & { digest?: string })?.digest?.startsWith("NEXT_REDIRECT")) throw e;
-    return { error: "Failed to start session" };
+    // One workout at a time: starting another resumes the open one.
+    const open = await sessions.getActiveSession(userId);
+    sessionId = open?.id ?? (await sessions.createSession(userId, dayId));
+  } catch {
+    return { error: "Couldn't start the workout. Try again." };
   }
+  redirect(`/track/session/${sessionId}`);
 }
 
 export async function logSet(
@@ -44,9 +46,9 @@ export async function logSet(
   }
 }
 
-export async function deleteSet(setId: string, sessionId: string) {
+export async function deleteSet(sessionId: string, exerciseName: string, setNumber: number) {
   try {
-    await sessions.deleteSet(setId);
+    await sessions.deleteSet(sessionId, exerciseName, setNumber);
     revalidatePath(`/track/session/${sessionId}`);
     return {};
   } catch {
@@ -85,6 +87,16 @@ export async function finishSession(sessionId: string) {
   } catch {
     return { error: "Failed to finish session" };
   }
-  revalidatePath("/track");
+  revalidatePath("/", "layout");
+  redirect(`/insights/session/${sessionId}?finished=1`);
+}
+
+export async function discardSession(sessionId: string) {
+  try {
+    await sessions.deleteSession(sessionId);
+  } catch {
+    return { error: "Couldn't discard the workout" };
+  }
+  revalidatePath("/", "layout");
   redirect("/track");
 }

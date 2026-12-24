@@ -4,7 +4,7 @@
 
 ## Tech Stack
 
-Next.js 16.2.1 (App Router) · React 19.2.4 · TypeScript · Tailwind CSS 4 · shadcn/ui (base-nova) · Supabase (auth + DB) · Vercel AI SDK 6 (`ai`, `@ai-sdk/react`) · Groq (`@ai-sdk/groq`, llama-3.3-70b-versatile) · Recharts · Zod · Lucide icons · Sonner toasts
+Next.js 16.2.1 (App Router) · React 19.2.4 · TypeScript · Tailwind CSS 4 · shadcn/ui (base-nova) · Supabase (auth + DB) · Vercel AI SDK 6 (`ai`, `@ai-sdk/react`) · Google Gemini (`@ai-sdk/google`, model set in `lib/ai/provider.ts`) · Recharts · Zod · Lucide icons · Sonner toasts
 
 ## Commands
 
@@ -19,97 +19,60 @@ npx shadcn@latest add [component]  # Add shadcn/ui component
 
 `.env.local` requires:
 - `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `GROQ_API_KEY` (AI coach)
+- `GOOGLE_GENERATIVE_AI_API_KEY` (AI coach + embeddings)
+- `SUPABASE_SERVICE_ROLE_KEY` (knowledge-base ingest)
+
+Anonymous sign-ins must be enabled in Supabase for the demo.
 
 ## Architecture
 
 ```
 src/
 ├── app/
-│   ├── (app)/                    # Authenticated routes (middleware-protected)
-│   │   ├── coach/                # AI coaching interface + chat
-│   │   │   ├── page.tsx
-│   │   │   ├── coach-client.tsx  # useChat() hook integration
-│   │   │   └── actions.ts        # clearHistory server action
-│   │   ├── program/              # Program management
-│   │   │   ├── page.tsx          # Program list
-│   │   │   ├── new/              # Create from template
-│   │   │   ├── templates/        # Template browser
-│   │   │   ├── [id]/             # Program detail
-│   │   │   │   └── day/[dayId]/  # Day detail
-│   │   │   └── actions.ts        # Program/day/exercise mutations
-│   │   ├── track/                # Workout tracking
-│   │   │   ├── page.tsx
-│   │   │   ├── session/[sessionId]/  # Active session tracker
-│   │   │   └── actions.ts        # Log set, finish session
-│   │   ├── insights/             # Analytics & progression
-│   │   │   ├── page.tsx
-│   │   │   ├── session/[sessionId]/  # Detailed session view
-│   │   │   └── actions.ts
-│   │   └── profile/              # User profile + upgrade
-│   ├── (auth)/                   # Public auth routes (login, signup)
-│   ├── auth/callback/route.ts    # Supabase OAuth callback
-│   ├── api/chat/route.ts         # Streaming AI chat endpoint (streamText + tools)
-│   └── page.tsx                  # Root redirect
+│   ├── page.tsx              # Landing page (uses public/screens/*.png)
+│   ├── (app)/                # Signed-in routes, inside the AppNav shell
+│   │   ├── dashboard/        # Home: next workout, stats, records
+│   │   ├── track/            # "Train": day picker + live session tracker
+│   │   ├── coach/            # AI chat (useChat)
+│   │   ├── program/          # Programs, days, exercises, templates
+│   │   ├── insights/         # Charts, history, session summary
+│   │   └── profile/          # Profile form, guest upgrade
+│   ├── (auth)/               # Login, signup, seedDemo action
+│   ├── auth/callback/        # Supabase OAuth / email callback
+│   └── api/chat/route.ts     # Streaming chat endpoint
 ├── components/
-│   ├── ui/                       # shadcn/ui primitives (base-nova)
-│   ├── coach/                    # AI chat UI
-│   │   ├── chat-message.tsx      # Message rendering with tool result parts
-│   │   ├── chat-message-list.tsx
-│   │   ├── chat-input.tsx
-│   │   ├── tool-result-card.tsx  # Renders dynamic-tool parts from AI SDK
-│   │   └── typing-indicator.tsx
-│   ├── workout/                  # Domain components
-│   │   ├── program-card.tsx / template-card.tsx / day-card.tsx
-│   │   ├── exercise-row.tsx / exercise-picker.tsx
-│   │   ├── session-header.tsx / session-exercise-card.tsx / set-row.tsx
-│   │   ├── muscle-group-badge.tsx / active-session-banner.tsx
-│   │   └── day-picker.tsx
-│   ├── insights/                 # Analytics components
-│   │   ├── overview-section.tsx / session-history-list.tsx
-│   │   ├── session-detail-view.tsx / progression-card.tsx
-│   │   ├── volume-chart.tsx      # Recharts weekly volume
-│   │   └── muscle-balance-chart.tsx
-│   ├── navigation/tab-bar.tsx    # Bottom nav
-│   └── logo.tsx
+│   ├── page.tsx              # Page, PageHeader, SectionTitle, Panel
+│   ├── empty-state / stat-card / confirm-dialog / editable-title / local-date
+│   ├── ui/                   # shadcn/ui primitives + LinkButton, OptionGroup, Skeleton
+│   ├── navigation/app-nav.tsx  # Sidebar (desktop), top bar + tabs (phone)
+│   └── auth/ coach/ insights/ workout/
+├── hooks/use-now.ts          # Ticking clock, hydration-safe
 ├── lib/
-│   ├── ai/                       # AI coach subsystem
-│   │   ├── provider.ts           # Groq model factory
-│   │   ├── system-prompt.ts      # Dynamic prompt builder (profile + program + sessions)
-│   │   ├── context.ts            # buildUserContext() — parallel Supabase fetches
-│   │   ├── types.ts              # UserContext interface
-│   │   └── tools.ts              # Tool definitions: create_program, modify_exercise, add_exercise_to_day
-│   ├── supabase/
-│   │   ├── client.ts             # Browser client
-│   │   ├── server.ts             # Server client (RSC/actions)
-│   │   ├── middleware.ts         # updateSession()
-│   │   ├── programs.ts           # CRUD for programs, days, exercises
-│   │   ├── sessions.ts           # CRUD for workout sessions & sets
-│   │   ├── insights.ts           # Aggregations (volume, progression, muscle balance)
-│   │   └── chat.ts               # getChatHistory, saveChatMessage, clearChatHistory
-│   ├── validation/actions.ts     # Zod schemas shared by client + server mutations
-│   ├── templates/                # Starter programs (PPL, Upper/Lower, Full Body)
-│   ├── exercises.ts              # Static exercise DB (not in Supabase)
-│   ├── rate-limit.ts             # In-memory limiter: 15 req/min per user
-│   └── utils.ts                  # cn() helper
-├── types/database.ts             # Supabase auto-generated types
-└── middleware.ts                 # Auth guard + session refresh
+│   ├── ai/                   # provider, system-prompt, context, tools, retrieval
+│   ├── demo/seed.ts          # Sample training for guest accounts
+│   ├── supabase/             # Clients and queries (programs, sessions, insights, chat)
+│   ├── training.ts           # Pure logic: 1RM, records, streaks, next day
+│   ├── format.ts             # Volume, duration, clock, plural
+│   ├── validation/actions.ts # Zod schemas for server actions
+│   ├── templates/ exercises.ts rate-limit.ts utils.ts
+└── middleware.ts             # Auth guard + session refresh
 ```
 
 ## Key Patterns
 
-- **Auth flow:** Middleware redirects unauthed → `/login`, authed → `/coach`. Root `/` redirects accordingly.
+- **Auth flow:** Middleware redirects unauthed → `/login`, authed → `/dashboard` (page views only: server actions POST to the current page and must not be redirected). After signing in or out, use `window.location.assign`, not `router.push`: the router keeps pages it prefetched under the old session.
+- **Current user:** use the cached `getUser()` / `getProfile()` from `lib/supabase/server.ts` in server components.
 - **Supabase clients:** `client.ts` for browser, `server.ts` for RSC/actions. Cookie-based sessions.
 - **Server actions:** Each feature folder has `actions.ts`. Validates with Zod (`lib/validation/actions.ts`) then `revalidatePath` + `redirect`.
 - **AI chat:** `/api/chat/route.ts` streams with `streamText()`. Client uses `useChat()` from `@ai-sdk/react`. Last 10 messages sent to model; all messages persisted to `chat_messages` table via `lib/supabase/chat.ts`.
-- **AI tools:** Defined in `lib/ai/tools.ts` with Zod schemas. Tool results returned as `dynamic-tool` parts in UIMessage. Users must confirm before tool execution.
+- **AI tools:** Defined in `lib/ai/tools.ts` with Zod schemas. Live tool calls arrive as `tool-<name>` parts and stored ones are replayed as `dynamic-tool`; `ToolCard` handles both. Writes use `needsApproval`, and replies are saved only once no approval is pending.
 - **Exercise DB:** Static data in `lib/exercises.ts` — not in Supabase. Templates reference exercises by ID.
 - **Rate limiting:** `lib/rate-limit.ts` blocks >15 AI requests/min per user (in-memory).
 
 ## Design
 
 - Dark theme (forced) · Outfit font · OKLch color space · CSS variables in `globals.css`
-- Primary: `oklch(0.58 0.24 275)` (blue/purple)
+- Primary: `#6f5ce8` (violet). For violet text on dark use `text-primary-tint`, which has enough contrast
 - Shadow tokens: `--shadow-stripe-standard`, `--shadow-stripe-elevated`, `--shadow-stripe-deep`
 - Gradient tokens: `--gradient-hero` (radial), `--gradient-accent` (linear blue→cyan)
 - Track page uses a custom `track-surface` theme with golden/cream tones and lavender glow
@@ -117,8 +80,8 @@ src/
 
 ## Gotchas
 
-- Bottom tab bar requires `pb-20` on main content to avoid overlap
-- Main content height: `h-[calc(100vh-5rem)]` (accounts for header)
+- The `(app)` layout already pads for the phone tab bar and the desktop sidebar; start pages with `<Page>`
+- Format dates with `<LocalDate>`: the server doesn't know the visitor's time zone
 - `components.json` is shadcn/ui config, not Supabase
 - Path aliases: `@/components`, `@/lib`, `@/types`
 - AI context built with `Promise.all()` in `lib/ai/context.ts` — keep Supabase queries parallelized there

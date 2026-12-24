@@ -36,6 +36,10 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-tint: var(--primary-tint);
+  --color-positive: var(--chart-4);
+  --color-warning: var(--chart-3);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -90,24 +94,27 @@
 }
 
 .dark {
-  --background: oklch(0.155 0.018 270);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.22 0.032 270);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.22 0.032 270);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.58 0.24 275);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.28 0.028 270);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.28 0.028 270);
-  --muted-foreground: oklch(0.708 0.015 270);
-  --accent: oklch(0.28 0.04 275);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(0.85 0.05 270 / 12%);
-  --input: oklch(0.85 0.05 270 / 16%);
-  --ring: oklch(0.58 0.24 275);
+  /* One violet everywhere: landing, auth and app share these. */
+  --background: #0a0a12;
+  --foreground: #f6f5f9;
+  --card: #12121d;
+  --card-foreground: #f6f5f9;
+  --popover: #181826;
+  --popover-foreground: #f6f5f9;
+  --primary: #6f5ce8;          /* fills; white text is 4.8:1 */
+  --primary-foreground: #ffffff;
+  --primary-hover: #604cd9;
+  --primary-tint: #afa2fb;     /* violet text on dark surfaces */
+  --secondary: #1d1c2b;
+  --secondary-foreground: #f6f5f9;
+  --muted: #1a1927;
+  --muted-foreground: #9f9aad;
+  --accent: #211f33;
+  --accent-foreground: #f6f5f9;
+  --destructive: #fb7185;
+  --border: rgba(217, 207, 237, 0.10);
+  --input: rgba(217, 207, 237, 0.16);
+  --ring: #8b7bf5;
   --chart-1: #7c6aef;   /* violet  · primary   */
   --chart-2: #d774d2;   /* magenta · secondary  */
   --chart-3: #f59e0b;   /* amber   · highlight  */
@@ -127,23 +134,20 @@
   --chart-grid-2: oklch(0.85 0.05 270 / 10%);
   --chart-axis: oklch(0.85 0.05 270 / 18%);
   --chart-zero: oklch(0.85 0.05 270 / 28%);
-  --sidebar: oklch(0.22 0.032 270);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.58 0.24 275);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.28 0.04 275);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.85 0.05 270 / 12%);
-  --sidebar-ring: oklch(0.58 0.24 275);
+  --sidebar: #0d0d17;
+  --sidebar-foreground: #f6f5f9;
+  --sidebar-primary: #6f5ce8;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #1d1c2b;
+  --sidebar-accent-foreground: #f6f5f9;
+  --sidebar-border: rgba(217, 207, 237, 0.08);
+  --sidebar-ring: #8b7bf5;
 
-  --shadow-stripe-standard: 0 15px 35px 0 rgb(23 23 23 / 0.5), 0 3px 10px 0 rgb(0 0 0 / 0.35);
+  --shadow-stripe-standard: 0 1px 2px 0 rgb(0 0 0 / 0.3);
   --shadow-stripe-elevated: 0 30px 45px -30px rgb(50 50 93 / 0.55), 0 18px 36px -18px rgb(0 0 0 / 0.45);
   --shadow-stripe-deep: 0 14px 21px -14px rgb(3 3 39 / 0.6), 0 8px 17px -8px rgb(0 0 0 / 0.5);
-  --primary-tint: oklch(0.78 0.13 280);
-  --primary-hover: oklch(0.52 0.22 275);
-  --gradient-hero: radial-gradient(ellipse at top, oklch(0.58 0.24 275 / 0.25), transparent 60%);
-  --gradient-accent: linear-gradient(135deg, oklch(0.58 0.24 275 / 0.18), oklch(0.72 0.18 320 / 0.12));
-  --gradient-text-hero: linear-gradient(135deg, oklch(0.58 0.24 275), oklch(0.72 0.18 300), oklch(0.72 0.12 310));
+  --gradient-hero: radial-gradient(ellipse at top, rgba(111, 92, 232, 0.22), transparent 60%);
+  --gradient-accent: linear-gradient(135deg, rgba(111, 92, 232, 0.20), rgba(192, 132, 252, 0.07) 60%, transparent);
 
   /* Muscle group three-tone families: main (dot/line), soft (badge bg), ink (badge text) */
   --mg-chest: #f87171;
@@ -247,35 +251,29 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── IronIQ motion keyframes ───────────────────────────────── */
-@keyframes ironiq-pulse-dot  { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.55;transform:scale(.82)} }
-@keyframes ironiq-pulse-ring { 0%{transform:scale(.6);opacity:.7} 100%{transform:scale(2.4);opacity:0} }
-@keyframes ironiq-drift      { 0%,100%{transform:translate3d(0,0,0)} 50%{transform:translate3d(-2%,1%,0)} }
-@keyframes ironiq-marquee    { 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
-@keyframes ironiq-rep-in     { 0%{transform:scale(.6);opacity:0} 60%{transform:scale(1.15);opacity:1} 100%{transform:scale(1)} }
-@keyframes ironiq-bar-grow   { 0%{transform:scaleX(0)} 100%{transform:scaleX(1)} }
-@keyframes ironiq-zap-charge {
-  0%   { filter: drop-shadow(0 0 0 #7c6aef); transform: scale(1); }
-  45%  { filter: drop-shadow(0 0 30px #7c6aef) drop-shadow(0 0 60px #7c6aef); transform: scale(1.08); }
-  100% { filter: drop-shadow(0 0 10px #7c6aef); transform: scale(1); }
-}
-@keyframes ironiq-ring-spin  { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-@keyframes ironiq-scan       { 0% { transform: translateY(-100%); } 100% { transform: translateY(120%); } }
-@keyframes ironiq-fade-in    { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes ironiq-spinner    { to { transform: rotate(360deg); } }
-@keyframes ironiq-shimmer-cta {
-  0%, 70%, 100% { background-position: -120% 0; }
-  85%           { background-position: 220% 0; }
+/* ── Motion ─────────────────────────────────────────────────── */
+@keyframes ironiq-pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.55;transform:scale(.82)} }
+@keyframes ironiq-rise      { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+@keyframes ironiq-pop       { 0%{transform:scale(.7)} 60%{transform:scale(1.12)} 100%{transform:scale(1)} }
+
+@layer utilities {
+  .animate-rise { animation: ironiq-rise .5s cubic-bezier(.16,.84,.36,1) both; }
+  .animate-pop  { animation: ironiq-pop .28s cubic-bezier(.16,.84,.36,1); }
+  .pb-safe      { padding-bottom: env(safe-area-inset-bottom); }
+  .bg-grid {
+    background-image:
+      linear-gradient(rgba(217,207,237,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(217,207,237,.05) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+  }
 }
 
-.ironiq-tick-1 { animation: ironiq-rep-in .55s cubic-bezier(.16,.84,.36,1) .8s  both; }
-.ironiq-tick-2 { animation: ironiq-rep-in .55s cubic-bezier(.16,.84,.36,1) 1.15s both; }
-.ironiq-tick-3 { animation: ironiq-rep-in .55s cubic-bezier(.16,.84,.36,1) 1.5s  both; }
-
-.ironiq-cta-shimmer {
-  position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%);
-  background-size: 220% 100%;
-  animation: ironiq-shimmer-cta 4.2s ease-in-out infinite;
-  mix-blend-mode: overlay;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

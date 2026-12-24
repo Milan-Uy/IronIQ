@@ -1,50 +1,42 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Link from "next/link";
-import { ArrowRight, Timer } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { LinkButton } from "@/components/ui/link-button";
+import { useNow } from "@/hooks/use-now";
+import { formatClock } from "@/lib/format";
 
+/** The "you have a workout open" card, shown on the dashboard and the Train page. */
 export function ActiveSessionBanner({
   sessionId,
   dayName,
   startedAt,
+  setCount,
 }: {
   sessionId: string;
   dayName: string;
   startedAt: string;
+  setCount: number;
 }) {
-  const [elapsedLabel, setElapsedLabel] = useState("");
-
-  useEffect(() => {
-    function update() {
-      const elapsed = Math.floor((Date.now() - new Date(startedAt).getTime()) / 60000);
-      setElapsedLabel(
-        elapsed < 60
-          ? `${elapsed}m ago`
-          : `${Math.floor(elapsed / 60)}h ${elapsed % 60}m ago`
-      );
-    }
-    update();
-    const interval = setInterval(update, 60000);
-    return () => clearInterval(interval);
-  }, [startedAt]);
+  const now = useNow();
+  const elapsed = now === null ? "–:––" : formatClock((now - new Date(startedAt).getTime()) / 1000);
 
   return (
-    <Link href={`/track/session/${sessionId}`}>
-      <div className="track-glow rounded-lg border border-[var(--sh-lavender)]/40 bg-[var(--sh-lavender)]/10 p-4 transition-opacity duration-150 hover:opacity-85">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Timer className="h-5 w-5 text-[var(--sh-lavender)]" />
-            <div>
-              <div className="font-semibold">Resume Workout</div>
-              <div className="text-sm text-muted-foreground">
-                {dayName} — started {elapsedLabel}
-              </div>
-            </div>
-          </div>
-          <ArrowRight className="h-5 w-5 text-[var(--sh-lavender)]" />
+    <div
+      className="flex flex-wrap items-center justify-between gap-5 rounded-xl border border-primary/40 p-5 md:p-6"
+      style={{ background: "var(--gradient-accent), var(--card)" }}
+    >
+      <div>
+        <div className="flex items-center gap-2 text-xs font-medium text-positive">
+          <span className="size-1.5 rounded-full bg-positive" aria-hidden /> Workout in progress
         </div>
+        <h2 className="tight-display mt-2 text-2xl font-light">{dayName}</h2>
+        <p className="tnum mt-1 text-sm text-muted-foreground">
+          {elapsed} elapsed · {setCount} {setCount === 1 ? "set" : "sets"} logged
+        </p>
       </div>
-    </Link>
+      <LinkButton href={`/track/session/${sessionId}`} size="lg">
+        Resume <ArrowRight aria-hidden />
+      </LinkButton>
+    </div>
   );
 }

@@ -93,12 +93,10 @@ export async function upsertSet(
     .eq("set_number", setNumber)
     .maybeSingle();
 
-  const rpeValue = rpe != null ? rpe : undefined;
-
   if (existing) {
     const { data, error } = await supabase
       .from("session_sets")
-      .update({ weight, reps, ...(rpeValue !== undefined && { rpe: rpeValue }) })
+      .update({ weight, reps, rpe: rpe ?? null })
       .eq("id", existing.id)
       .select()
       .single();
@@ -113,7 +111,7 @@ export async function upsertSet(
         set_number: setNumber,
         weight,
         reps,
-        ...(rpeValue !== undefined && { rpe: rpeValue }),
+        rpe: rpe ?? null,
       })
       .select()
       .single();
@@ -122,12 +120,28 @@ export async function upsertSet(
   }
 }
 
-export async function deleteSet(setId: string): Promise<void> {
+export async function deleteSet(
+  sessionId: string,
+  exerciseName: string,
+  setNumber: number
+): Promise<void> {
   const supabase = await createClient();
   const { error } = await supabase
     .from("session_sets")
     .delete()
-    .eq("id", setId);
+    .eq("session_id", sessionId)
+    .eq("exercise_name", exerciseName)
+    .eq("set_number", setNumber);
+  if (error) throw error;
+}
+
+export async function deleteSession(sessionId: string): Promise<void> {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("workout_sessions")
+    .delete()
+    .eq("id", sessionId)
+    .eq("status", "in_progress");
   if (error) throw error;
 }
 

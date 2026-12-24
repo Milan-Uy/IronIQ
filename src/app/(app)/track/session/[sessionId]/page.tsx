@@ -1,17 +1,18 @@
-import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import type { Metadata } from "next";
+import { notFound, redirect } from "next/navigation";
+import { createClient, getProfile, getUser } from "@/lib/supabase/server";
 import { getSessionWithSets, getLastSessionForDay } from "@/lib/supabase/sessions";
 import { SessionClient } from "./session-client";
 import type { Database } from "@/types/database";
+
+export const metadata: Metadata = { title: "Workout" };
 
 export default async function SessionPage({
   params,
 }: {
   params: Promise<{ sessionId: string }>;
 }) {
-  const { sessionId } = await params;
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const [{ sessionId }, user, supabase] = await Promise.all([params, getUser(), createClient()]);
   if (!user) return null;
 
   let session;
@@ -21,22 +22,17 @@ export default async function SessionPage({
     notFound();
   }
 
-  if (session.status === "completed") {
-    notFound();
-  }
+  // Back button or an old tab after finishing: show the result instead of a dead end.
+  if (session.status === "completed") redirect(`/insights/session/${sessionId}`);
 
   // Fetch day data, profile (for weight unit), and last session in parallel
-  const [dayResult, profileResult, lastSession] = await Promise.all([
+  const [dayResult, profile, lastSession] = await Promise.all([
     supabase
       .from("workout_days")
       .select(`*, workout_exercises (*)`)
       .eq("id", session.day_id)
       .single(),
-    supabase
-      .from("profiles")
-      .select("weight_unit")
-      .eq("id", user.id)
-      .single(),
+    getProfile(),
     getLastSessionForDay(user.id, session.day_id),
   ]);
 
@@ -50,17 +46,13 @@ export default async function SessionPage({
     (a, b) => a.exercise_order - b.exercise_order
   );
 
-  const weightUnit = profileResult.data?.weight_unit ?? "lbs";
-
   return (
-    <div className="track-surface">
-      <SessionClient
-        session={session}
-        dayName={day.name}
-        plannedExercises={exercises}
-        previousSets={lastSession?.session_sets ?? []}
-        weightUnit={weightUnit}
-      />
-    </div>
+    <SessionClient
+      session={session}
+      dayName={day.name}
+      plannedExercises={exercises}
+      previousSets={lastSession?.session_sets ?? []}
+      weightUnit={profile?.weight_unit ?? "lbs"}
+    />
   );
 }

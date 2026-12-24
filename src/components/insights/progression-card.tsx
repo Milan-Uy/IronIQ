@@ -1,14 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import {
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  ResponsiveContainer,
-} from "recharts";
+import { fetchProgressionData } from "@/app/(app)/insights/actions";
+import { SectionTitle } from "@/components/page";
 import {
   Select,
   SelectContent,
@@ -16,100 +10,79 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { fetchProgressionData } from "@/app/(app)/insights/actions";
+import type { ExerciseProgression } from "@/lib/supabase/insights";
+import { cn } from "@/lib/utils";
+import { ProgressionChart } from "./charts";
 
-interface ExerciseProgression {
-  sessionDate: string;
-  maxWeight: number;
-  totalVolume: number;
-}
-
-export function ProgressionCard({ exerciseNames }: { exerciseNames: string[] }) {
-  const [selected, setSelected] = useState(exerciseNames[0] ?? "");
-  const [data, setData] = useState<ExerciseProgression[]>([]);
+export function ProgressionCard({
+  exerciseNames,
+  initialData,
+  unit,
+}: {
+  /** At least one; `initialData` belongs to the first. */
+  exerciseNames: string[];
+  initialData: ExerciseProgression[];
+  unit: string;
+}) {
+  const [selected, setSelected] = useState(exerciseNames[0]);
+  const [data, setData] = useState(initialData);
   const [isPending, startTransition] = useTransition();
 
   function handleSelect(name: string | null) {
     if (!name) return;
     setSelected(name);
     startTransition(async () => {
-      const result = await fetchProgressionData(name);
-      setData(result);
+      setData(await fetchProgressionData(name));
     });
   }
 
-  if (exerciseNames.length === 0) {
-    return (
-      <div className="text-sm text-muted-foreground">
-        Complete workouts to track progression.
-      </div>
-    );
-  }
+  const first = data[0]?.e1rm ?? 0;
+  const latest = data.at(-1)?.e1rm ?? 0;
+  const gain = latest - first;
 
   return (
-    <div className="space-y-3">
-      <Select value={selected} onValueChange={handleSelect}>
-        <SelectTrigger className="h-9 w-full">
-          <SelectValue placeholder="Pick an exercise" />
-        </SelectTrigger>
-        <SelectContent>
-          {exerciseNames.map((name) => (
-            <SelectItem key={name} value={name}>
-              {name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      {isPending ? (
-        <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
-          Loading...
-        </div>
-      ) : data.length === 0 ? (
-        <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
-          {selected ? "Select an exercise above" : "No data for this exercise"}
-        </div>
-      ) : (
-        <ResponsiveContainer width="100%" height={180}>
-          <AreaChart data={data} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-            <defs>
-              <linearGradient id="progressionFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" style={{ stopColor: "var(--primary)", stopOpacity: 0.3 }} />
-                <stop offset="100%" style={{ stopColor: "var(--primary)", stopOpacity: 0 }} />
-              </linearGradient>
-            </defs>
-            <XAxis
-              dataKey="sessionDate"
-              tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <YAxis
-              tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-              axisLine={false}
-              tickLine={false}
-            />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: "var(--card)",
-                border: "1px solid color-mix(in oklch, var(--primary) 30%, transparent)",
-                borderRadius: 6,
-                fontSize: 12,
-                boxShadow: "var(--shadow-stripe-elevated)",
-              }}
-              formatter={(value) => [`${value} lbs`, "Max Weight"]}
-            />
-            <Area
-              type="monotone"
-              dataKey="maxWeight"
-              stroke="var(--primary)"
-              strokeWidth={2}
-              fill="url(#progressionFill)"
-              dot={{ r: 4, fill: "var(--primary)", strokeWidth: 0 }}
-              activeDot={{ r: 5 }}
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      )}
-    </div>
+    <>
+      <SectionTitle
+        action={
+          <Select value={selected} onValueChange={handleSelect}>
+            <SelectTrigger className="h-9 w-56 max-w-[60vw]" aria-label="Exercise">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {exerciseNames.map((name) => (
+                <SelectItem key={name} value={name}>
+                  {name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        }
+      >
+        Strength trend
+      </SectionTitle>
+      <div className={cn("transition-opacity", isPending && "opacity-50")} aria-busy={isPending}>
+        {latest > 0 ? (
+          <>
+            <div className="mb-3 flex items-baseline gap-3">
+              <span className="tnum text-[32px] leading-none font-light tracking-tight">
+                {latest}
+                <span className="ml-1.5 text-sm font-normal tracking-normal text-muted-foreground">{unit} est. 1RM</span>
+              </span>
+              {data.length > 1 && (
+                <span className={cn("tnum text-sm", gain >= 0 ? "text-positive" : "text-warning")}>
+                  {gain >= 0 ? "+" : ""}
+                  {gain} over {data.length} sessions
+                </span>
+              )}
+            </div>
+            <ProgressionChart data={data} unit={unit} />
+          </>
+        ) : (
+          <p className="flex h-[260px] items-center justify-center text-sm text-muted-foreground">
+            {selected} is logged without added weight, so there&apos;s no 1RM to estimate.
+          </p>
+        )}
+      </div>
+    </>
   );
 }
