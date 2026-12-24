@@ -120,7 +120,8 @@ function Proposal({ name, input }: { name: string; input: unknown }) {
 }
 
 function Reason({ input }: { input: unknown }) {
-  const { reason } = input as { reason?: string };
+  // The model sometimes cites its knowledge base ("[2, 3]"), but the card has no source list.
+  const reason = (input as { reason?: string }).reason?.replace(/\s*\[\d+(?:,\s*\d+)*\]/g, "");
   if (!reason) return null;
   return (
     <p className="mt-4 border-t border-border pt-3 text-sm leading-relaxed text-muted-foreground">
